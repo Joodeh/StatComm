@@ -13,4 +13,3 @@ app.add_middleware(
 @app.get("/")
 def index():
     return {"HI THIS IS A TEST THINGY"}
-
