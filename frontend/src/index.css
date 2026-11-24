@@ -1,1 +1,5 @@
 @import "tailwindcss";
+
+#root, html {
+  background-color: #99a1af ;
+}
