@@ -1,11 +1,33 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router";
 
 function Login() {
   const [role, setRole] = useState("Doctor");
-  const [login, setLogin] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const OPTIONS = ["Doctor", "Nurse", "Lab Staff", "Admin"];
+
+  const navigate = useNavigate();
+  function handleSubmit() {
+    switch (role) {
+      case "Doctor":
+        navigate("/doctor");
+        break;
+
+      case "Nurse":
+        navigate("/nurse");
+        break;
+
+      case "Lab Staff":
+        navigate("/lab");
+        break;
+
+      case "Admin":
+        navigate("/admin");
+        break;
+    }
+  }
   return (
     <main className="min-h-screen flex items-center justify-center bg-gray-400 p-4">
       {/*Login Card*/}
@@ -34,7 +56,13 @@ function Login() {
           Sign In
         </h1>
 
-        <form className="max-w-2xl mx-auto">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSubmit();
+          }}
+          className="max-w-2xl mx-auto"
+        >
           {/* Role selection */}
 
           <p className="flex justify-center text-lg md:text-xl font-bold mb-4">
@@ -74,15 +102,17 @@ function Login() {
             ))}
           </div>
 
-          {/* Username */}
+          {/* Email */}
           <input
-            id="username"
-            name="username"
+            id="email"
+            name="email"
             autoComplete="username"
-            type="text"
-            placeholder="Username"
-            value={login}
-            onChange={(e) => setLogin(e.target.value)}
+            type="email"
+            placeholder="Email"
+            pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}"
+            title="Please enter your valid email address (e.g. user@example.com)"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             required
             className="
               w-full
@@ -114,16 +144,16 @@ function Login() {
               border border-black
               bg-transparent
               px-4 py-4
-              mb-8
+              mb-3
               outline-none
               focus:ring-2 focus:ring-black focus:bg-gray-400
               hover:bg-gray-400 hover:ring-2 hover:ring-black
-              transition duration-300
+              transition
             "
           />
 
           {/* Submit */}
-          <div className="max-w-[200] flex flex-col items-center gap-6">
+          <div className="flex flex-col items-center gap-8">
             <button
               type="submit"
               className="
@@ -140,8 +170,8 @@ function Login() {
               Sign in
             </button>
 
-            <button
-              type="button"
+            <Link
+              to="/forgot-password"
               className="
                 rounded-md
                 bg-black
@@ -151,11 +181,11 @@ function Login() {
                 font-semibold
                 hover:bg-gray-700
                 focus:ring-2 focus:ring-black focus:bg-gray-700
-                transition
-              "
+                transition"
             >
-              Reset Password
-            </button>
+              Forgot password?
+            </Link>
+
           </div>
         </form>
       </section>
