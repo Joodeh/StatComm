@@ -12,11 +12,11 @@ function Login() {
   function handleSubmit() {
     switch (role) {
       case "Doctor":
-        navigate("/doctor");
+        navigate("/ward");
         break;
 
       case "Nurse":
-        navigate("/nurse");
+        navigate("/ward");
         break;
 
       case "Lab Staff":
