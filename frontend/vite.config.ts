@@ -13,7 +13,8 @@ export default defineConfig({
   server: {
     https: {
       key: fs.readFileSync(new URL('../backend/certs/key.pem', import.meta.url)),
-      cert: fs.readFileSync(new URL('../backend/certs/cert.pem', import.meta.url))
+      cert: fs.readFileSync(new URL('../backend/certs/cert.pem', import.meta.url)),
+      minVersion: 'TLSv1.2'
     },
     host: 'localhost',
     port: 5413
