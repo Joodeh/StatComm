@@ -1,3 +1,4 @@
+from datetime import datetime
 import enum
 
 from sqlalchemy import Enum, ForeignKey
@@ -60,3 +61,42 @@ class RotaAssignment(Base):
     doctor: Mapped[User | None] = relationship(foreign_keys=[doctor_id])
     nurse: Mapped[User | None] = relationship(foreign_keys=[nurse_id])
 
+
+class SampleStatus(enum.Enum):
+    requested = "requested"
+    collected = "collected"
+    testing = "testing"
+    completed = "completed"
+
+
+class SampleRequest(Base):
+    __tablename__ = "sample_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bed_id: Mapped[int] = mapped_column(ForeignKey("beds.id"))
+    requested_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    priority: Mapped[Priority] = mapped_column(Enum(Priority))
+    status: Mapped[SampleStatus] = mapped_column(
+        Enum(SampleStatus), default=SampleStatus.requested
+    )
+    created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+    bed: Mapped[Bed] = relationship()
+    requested_by: Mapped[User] = relationship()
+
+
+class LabResult(Base):
+    __tablename__ = "lab_results"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sample_request_id: Mapped[int | None] = mapped_column(
+        ForeignKey("sample_requests.id")
+    )
+    bed_id: Mapped[int] = mapped_column(ForeignKey("beds.id"))
+    requested_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    urgency: Mapped[Priority] = mapped_column(Enum(Priority))
+    result_values: Mapped[str | None]
+    summary: Mapped[str | None]
+    notes: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+    bed: Mapped[Bed] = relationship()
+    requested_by: Mapped[User | None] = relationship()
