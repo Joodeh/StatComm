@@ -3,7 +3,7 @@ import hashlib
 from faker import Faker
 
 from database import Base, SessionLocal, engine
-from models import Bed, RotaAssignment, Role, User, Ward
+from models import Bed, RotaAssignment, Role, User
 
 fake = Faker("en_GB")
 
@@ -38,17 +38,15 @@ def seed():
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     db = SessionLocal()
-    ward = Ward(name="Ward A")
-    db.add(ward)
     for number, initials, age, doctor_name, nurse_name in BEDS:
         doctor = make_user(db, doctor_name, Role.doctor)
         nurse = make_user(db, nurse_name, Role.nurse, on_shift=nurse_name != "Chell")
         bed = Bed(
-            ward=ward,
             bed_number=number,
             patient_initials=initials,
             patient_age=age,
         )
+        db.add(bed)
         db.add(RotaAssignment(bed=bed, doctor=doctor, nurse=nurse))
     make_user(db, "Lab Technician", Role.lab)
     make_user(db, "Admin", Role.admin)
