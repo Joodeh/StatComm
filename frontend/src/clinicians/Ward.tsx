@@ -7,6 +7,7 @@ function Ward() {
   const [statusFilter, setStatusFilter] = useState("All");
 
   // TODO: currently beds are hardcoded entries if we have time we can fetch and display using fastAPI
+  // TODO: Rota Management and viewing individual beds and staff associated with them
   const beds = [
     new BedItem(1, 101, "TC", 65, "Dr. Harry", "Kim Kitsuragi", "Stable"),
     new BedItem(2, 102, "KD", 72, "Dr. Susie", "Ralsei", "Urgent"),
