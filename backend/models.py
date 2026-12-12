@@ -48,3 +48,15 @@ class Bed(Base):
     patient_initials: Mapped[str | None]
     patient_age: Mapped[int | None]
     ward: Mapped["Ward"] = relationship(back_populates="beds")
+
+class RotaAssignment(Base):
+    __tablename__ = "rota_assignments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bed_id: Mapped[int] = mapped_column(ForeignKey("beds.id"), unique=True)
+    doctor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    nurse_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    bed: Mapped[Bed] = relationship()
+    doctor: Mapped[User | None] = relationship(foreign_keys=[doctor_id])
+    nurse: Mapped[User | None] = relationship(foreign_keys=[nurse_id])
+
