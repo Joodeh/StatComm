@@ -1,8 +1,10 @@
 import { NavLink } from "react-router";
 import { useState } from "react";
 
-// TODO: Make the menus configurable with props later on so we can re-use the component for the lab dashboard
-function MobileMenu() {
+// props:                              
+// links (array): an array of menu link objects
+// each object contains a label for displaying and a path to route to. 
+function MobileMenu({links}: { links: { label: string; path: string }[] } ) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
@@ -38,9 +40,10 @@ function MobileMenu() {
           <h2 className="text-lg font-semibold mb-6 p-5">Navigation</h2>
 
           <ul className="space-y-2">
-            <li>
+           {links.map((link) => (
+            <li key={link.path}>
               <NavLink
-                to="/ward"
+                to={link.path}
                 onClick={() => setIsMenuOpen(false)}
                 className={({ isActive }) =>
                   `block px-4 py-3 text-lg transition duration-300 ${
@@ -50,41 +53,11 @@ function MobileMenu() {
                   }`
                 }
               >
-                Ward
+                {link.label}
               </NavLink>
+              
             </li>
-
-            <li>
-              <NavLink
-                to="/staff"
-                onClick={() => setIsMenuOpen(false)}
-                className={({ isActive }) =>
-                  `block px-4 py-3 text-lg transition duration-300 ${
-                    isActive
-                      ? "bg-gray-800 text-white"
-                      : "hover:bg-gray-600 focus:bg-gray-600"
-                  }`
-                }
-              >
-                Staff
-              </NavLink>
-            </li>
-
-            <li>
-              <NavLink
-                to="/alerts"
-                onClick={() => setIsMenuOpen(false)}
-                className={({ isActive }) =>
-                  `block rounded-b-lg px-4 py-3 text-lg transition duration-300 ${
-                    isActive
-                      ? "bg-gray-800 text-white"
-                      : " hover:bg-gray-600 focus:bg-gray-600"
-                  }`
-                }
-              >
-                Alerts
-              </NavLink>
-            </li>
+          ))}
           </ul>
         </nav>
       </div>
