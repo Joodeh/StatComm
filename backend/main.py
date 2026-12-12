@@ -10,6 +10,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from database import Base, engine
+import models
+
+Base.metadata.create_all(engine)
+
 @app.get("/")
 def index():
     return {"HI THIS IS A TEST THINGY"}
