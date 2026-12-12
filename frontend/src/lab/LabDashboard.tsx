@@ -1,10 +1,33 @@
-import {useState} from "react";
+import {useEffect, useState} from "react";
+
+type LabResult = {
+  patientName: string;
+  patientBed: string;
+  patientUrgent: string;
+  timeSent: string;
+};
 
 function LabDashboard() {
   const [patientName, setPatientName] = useState("")
   const [patientBed, setPatientBed] = useState("")
   const [patientUrgent, setPatientUrgent] = useState("non-urgent");
+  const [results, setResults] = useState<LabResult[]>([]);
+  const [sucessMessage, setSucessMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  function loadResults() {
+    fetch("http://localhost:8000/results")
+    .then((response) => response.json())
+    .then((data) => setResults(data));
+  }
+  useEffect(() => {
+    loadResults();
+  }, []);
   async function handleSubmit() {
+    if (patientName === "" || patientBed === "" ) {
+      setErrorMessage("Fill all boxes before submitting");
+      setSucessMessage("");
+      return;
+    }
     const response = await fetch("http://localhost:8000/results", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -16,9 +39,12 @@ function LabDashboard() {
     });
     
     if (response.ok) {
-      alert("Results Sent");
+      setSucessMessage("Result for " + patientName + " sent")
+      setErrorMessage("")
+      loadResults();
     } else {
-      alert("ERROR")
+      setErrorMessage("Error sneding result check every box is filled");
+      setSucessMessage("")
     }
   }
   return (
@@ -82,6 +108,8 @@ function LabDashboard() {
               {level}
             </label>
           ))}
+          {sucessMessage && <p className="text-green-800 mb-4">{sucessMessage}</p>}
+          {errorMessage && <p className="text-red-700 mb-4">{errorMessage}</p>}
           <button
             type="submit"
             className="rounded-md bg-black px-8 py-3 text-white font-semibold hover:bg-gray-700"
@@ -89,6 +117,16 @@ function LabDashboard() {
             Send result
           </button>
         </form>
+        <h2 className="text-2x1 font-bold mt-10 mb-4">Sample queue</h2>
+        <ul>
+          {results.map((result, index) => (
+            <li key={index} className="rounded-x1 border border-black p-4 mb-3">
+              <p className="font-bold">{result.patientName} - Bed {result.patientBed}</p>
+              <p>Urgency: {result.patientUrgent}</p>
+              <p className="text-sm">Sent at {new Date(result.timeSent).toLocaleDateString([], { hour: "2-digit", minute: "2-digit"})}</p>
+            </li>
+          ))}
+        </ul>
 
       </section>
     </main>

@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Literal
+from datetime import datetime
 
 app = FastAPI()
 
@@ -20,12 +21,13 @@ class LabResult(BaseModel):
     patientName: str
     patientBed: str
     patientUrgent: Literal["non-urgent", "medium-urgent", "highly-urgent"]
-
+    timeSent: datetime | None = None
 results = []
 @app.get("/results")
 def get_results():
     return results 
 @app.post("/results")
 def submit_results(result: LabResult):
+    result.timeSent = datetime.now()
     results.append(result)
     return result
