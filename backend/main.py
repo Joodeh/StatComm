@@ -15,6 +15,10 @@ import models
 
 Base.metadata.create_all(engine)
 
+from alerts import router as alerts_router
+
+app.include_router(alerts_router)
+
 @app.get("/")
 def index():
     return {"HI THIS IS A TEST THINGY"}
