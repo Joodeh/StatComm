@@ -1,7 +1,6 @@
-function NurseDashboard() {
+function Alerts() {
   return (
     <main className="min-h-screen flex items-center justify-center bg-gray-400 p-4">
-      {/*Login Card*/}
       <section
         className="
         w-full
@@ -23,12 +22,12 @@ function NurseDashboard() {
           text-center
           mb-10
         "
-        > 
-          Nurse Page Example
+        >
+          Alerts Page Example
         </h1>
       </section>
     </main>
   );
 }
 
-export default NurseDashboard;
+export default Alerts;

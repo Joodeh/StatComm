@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
+import Header from "../components/Header";
+import Footer from "../components/Footer";
+
 function ResetPassword() {
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
@@ -10,10 +13,12 @@ function ResetPassword() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-400 p-4">
-      {/*Reset Password Card*/}
-      <section
-        className="
+    <>
+      <Header />
+      <main className="min-h-screen flex items-center justify-center bg-gray-400 p-4">
+        {/*Reset Password Card*/}
+        <section
+          className="
         w-full
         max-w-2xl
         lg:max-w-4xl
@@ -23,9 +28,9 @@ function ResetPassword() {
         shadow-md
         p-6
       "
-      >
-        <h1
-          className="
+        >
+          <h1
+            className="
           text-3xl
           md:text-4xl
           lg:text-5xl
@@ -33,34 +38,34 @@ function ResetPassword() {
           text-center
           mb-10
         "
-        >
-          Reset Password
-        </h1>
+          >
+            Reset Password
+          </h1>
 
-        {/*Form Input*/}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSubmit();
-          }}
-          className="max-w-2xl mx-auto"
-        >
-          <p className="flex justify-center text-lg md:text-xl font-bold mb-4">
-            Enter your new password:
-          </p>
+          {/*Form Input*/}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSubmit();
+            }}
+            className="max-w-2xl mx-auto"
+          >
+            <p className="flex justify-center text-lg md:text-xl font-bold mb-4">
+              Enter your new password:
+            </p>
 
-          {/* Password */}
-          <input
-            id="password-reset"
-            name="password-reset"
-            type="password"
-            placeholder="Password"
-            pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).(?=.*[^a-zA-Z0-9]).{8,}"
-            title="Must contain at least one number and one uppercase and lowercase letter, a special character, and be 8 or more characters"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            className="
+            {/* Password */}
+            <input
+              id="password-reset"
+              name="password-reset"
+              type="password"
+              placeholder="Password"
+              pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).(?=.*[^a-zA-Z0-9]).{8,}"
+              title="Must contain at least one number and one uppercase and lowercase letter, a special character, and be 8 or more characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className="
               w-full
               rounded-md
               border border-black
@@ -73,13 +78,13 @@ function ResetPassword() {
               transition
               
             "
-          />
+            />
 
-          {/* Submit */}
-          <div className="flex flex-col items-center">
-            <button
-              type="submit"
-              className="
+            {/* Submit */}
+            <div className="flex flex-col items-center">
+              <button
+                type="submit"
+                className="
                 rounded-md
                 bg-black
                 px-8 py-3
@@ -89,13 +94,15 @@ function ResetPassword() {
                 focus:ring-2 focus:ring-black focus:bg-gray-700
                 transition
               "
-            >
-              Confirm
-            </button>
-          </div>
-        </form>
-      </section>
-    </main>
+              >
+                Confirm
+              </button>
+            </div>
+          </form>
+        </section>
+      </main>
+      <Footer />
+    </>
   );
 }
 

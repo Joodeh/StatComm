@@ -1,7 +1,6 @@
-function DoctorDashboard() {
+function Staff() {
   return (
     <main className="min-h-screen flex items-center justify-center bg-gray-400 p-4">
-      {/*Login Card*/}
       <section
         className="
         w-full
@@ -24,10 +23,11 @@ function DoctorDashboard() {
           mb-10
         "
         >
-          Doctor Page Example
+          Staff Page Example
         </h1>
       </section>
     </main>
   );
 }
-export default DoctorDashboard;
+
+export default Staff;
