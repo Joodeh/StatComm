@@ -100,3 +100,30 @@ class LabResult(Base):
     created_at: Mapped[datetime] = mapped_column(default=datetime.now)
     bed: Mapped[Bed] = relationship()
     requested_by: Mapped[User | None] = relationship()
+
+
+class AlertReason(enum.Enum):
+    covering = "covering"
+    requester = "requester"
+
+
+class AlertStatus(enum.Enum):
+    sent = "sent"
+    acknowledged = "acknowledged"
+
+
+class Alert(Base):
+    __tablename__ = "alerts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    result_id: Mapped[int] = mapped_column(ForeignKey("lab_results.id"))
+    recipient_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    reason: Mapped[AlertReason] = mapped_column(Enum(AlertReason))
+    status: Mapped[AlertStatus] = mapped_column(
+        Enum(AlertStatus), default=AlertStatus.sent
+    )
+    created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+    acknowledged_at: Mapped[datetime | None]
+    resend_count: Mapped[int] = mapped_column(default=0)
+    result: Mapped[LabResult] = relationship()
+    recipient: Mapped[User] = relationship()
