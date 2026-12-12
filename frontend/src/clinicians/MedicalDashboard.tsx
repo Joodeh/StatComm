@@ -8,9 +8,9 @@ import DesktopMenu from "../components/DesktopMenu";
 function MedicalDashboard() {
   // defining links prop to pass onto the menus
   const medicalLinks = [
-  { label: "Ward", path: "/ward" },
-  { label: "Staff", path: "/staff" },
-  { label: "Alerts", path: "/alerts" },
+  { label: "Ward", path: "/clinicians/ward" },
+  { label: "Staff", path: "/clinicians/staff" },
+  { label: "Alerts", path: "/clinicians/alerts" },
 ];
 
   return (

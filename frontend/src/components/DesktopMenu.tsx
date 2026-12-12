@@ -1,12 +1,13 @@
-import { NavLink } from "react-router";
+import { NavLink, useNavigate } from "react-router";
 
-
-// props:                              
+// props:
 // links (array): an array of menu link objects
-// each object contains a label for displaying and a path to route to. 
-function DesktopMenu({links}: { links: { label: string; path: string }[] }) {
+// each object contains a label for displaying and a path to route to.
+function DesktopMenu({ links }: { links: { label: string; path: string }[] }) {
+  const navigate = useNavigate();
+
   return (
-    <aside className="hidden md:block w-64 bg-gray-700 text-white min-h-screen">
+    <aside className="hidden md:flex flex-col w-64 bg-gray-700 text-white min-h-screen">
       <nav>
         <h2 className="text-2xl font-semibold mb-6 p-5">Menu</h2>
 
@@ -29,6 +30,21 @@ function DesktopMenu({links}: { links: { label: string; path: string }[] }) {
           ))}
         </ul>
       </nav>
+      <button
+        onClick={() => navigate("/")}
+        className="
+                rounded-2xl
+                bg-black
+                mt-auto
+                px-8 py-3
+                text-white
+                font-bold
+                hover:bg-gray-900
+                focus:ring-2 focus:ring-black focus:bg-gray-900
+                transition"
+      >
+        Sign out
+      </button>
     </aside>
   );
 }
