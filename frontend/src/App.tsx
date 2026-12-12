@@ -11,8 +11,10 @@ import Ward from "./clinicians/Ward";
 import Alerts from "./clinicians/Alerts";
 import Staff from "./clinicians/Staff";
 
-// Lab imports
+// Lab imports (Note: Staff is shared both by clinicans and lab dashboards)
 import LabDashboard from "./lab/LabDashboard";
+import Results from "./lab/Results";
+import Sample from "./lab/Sample";
 
 // Admin imports
 import AdminDashboard from "./admin/AdminDashboard";
@@ -27,12 +29,19 @@ function App() {
 
       {/* Dashboard pages */}
       <Route element={<MedicalDashboard />}>
-        <Route path="/ward" element={<Ward />} />
-        <Route path="/staff" element={<Staff />} />
-        <Route path="/alerts" element={<Alerts />} />
+        <Route path="/clinicians/ward" element={<Ward />} />
+        <Route path="/clinicians/staff" element={<Staff />} />
+        <Route path="/clinicians/alerts" element={<Alerts />} />
       </Route>
 
-      <Route path="/lab" element={<LabDashboard />} />
+      
+      {/* Dashboard pages */}
+      <Route element={<LabDashboard />}>
+        <Route path="/lab/samples" element={<Sample />} />
+        <Route path="/lab/results" element={<Results />} />
+        <Route path="/lab/staff" element={<Staff />} />
+      </Route>
+
       <Route path="/admin" element={<AdminDashboard />} />
     </Routes>
   );

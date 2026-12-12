@@ -1,12 +1,12 @@
-import { NavLink } from "react-router";
+import { NavLink, useNavigate } from "react-router";
 import { useState } from "react";
 
-// props:                              
+// props:
 // links (array): an array of menu link objects
-// each object contains a label for displaying and a path to route to. 
-function MobileMenu({links}: { links: { label: string; path: string }[] } ) {
+// each object contains a label for displaying and a path to route to.
+function MobileMenu({ links }: { links: { label: string; path: string }[] }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-
+  const navigate = useNavigate();
   return (
     <>
       {/*Mobile Menu*/}
@@ -34,31 +34,49 @@ function MobileMenu({links}: { links: { label: string; path: string }[] } ) {
 
         <nav
           className={`${
-            isMenuOpen ? "block" : "hidden"
+            isMenuOpen ? "flex flex-col" : "hidden"
           } bg-gray-700 text-white rounded-b-lg`}
         >
-          <h2 className="text-lg font-semibold mb-6 p-5">Navigation</h2>
+          <h2 className="text-2xl font-semibold mb-6 p-5">Menu</h2>
 
           <ul className="space-y-2">
-           {links.map((link) => (
-            <li key={link.path}>
-              <NavLink
-                to={link.path}
-                onClick={() => setIsMenuOpen(false)}
-                className={({ isActive }) =>
-                  `block px-4 py-3 text-lg transition duration-300 ${
-                    isActive
-                      ? "bg-gray-800 text-white"
-                      : "hover:bg-gray-600 focus:bg-gray-600"
-                  }`
-                }
-              >
-                {link.label}
-              </NavLink>
-              
-            </li>
-          ))}
+            {links.map((link) => (
+              <li key={link.path}>
+                <NavLink
+                  to={link.path}
+                  onClick={() => setIsMenuOpen(false)}
+                  className={({ isActive }) =>
+                    `block px-4 py-3 text-lg transition duration-300 ${
+                      isActive
+                        ? "bg-gray-800 text-white"
+                        : "hover:bg-gray-600 focus:bg-gray-600"
+                    }`
+                  }
+                >
+                  {link.label}
+                </NavLink>
+              </li>
+            ))}
           </ul>
+
+          <button
+            onClick={() => navigate("/")}
+            className="
+                rounded-3xl
+                w-50
+                h-15
+                my-2
+                mx-auto
+                bg-black
+                px-8 py-3
+                text-white
+                font-bold
+                hover:bg-gray-900
+                focus:ring-2 focus:ring-black focus:bg-gray-900
+                transition"
+          >
+            Sign out
+          </button>
         </nav>
       </div>
     </>

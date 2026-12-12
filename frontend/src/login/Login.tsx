@@ -15,15 +15,15 @@ function Login() {
   function handleSubmit() {
     switch (role) {
       case "Doctor":
-        navigate("/ward");
+        navigate("/clinicians/ward");
         break;
 
       case "Nurse":
-        navigate("/ward");
+        navigate("/clinicians/ward");
         break;
 
       case "Lab Staff":
-        navigate("/lab");
+        navigate("/lab/samples");
         break;
 
       case "Admin":
