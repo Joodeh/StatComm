@@ -27,7 +27,7 @@ function App() {
   return (
     <Routes>
       {/* Authentication pages */}
-      <Route path="/" element={<Login />} />
+      <Route path="/" element={<Login onLogin={setRole} />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
 
