@@ -1,7 +1,6 @@
-import hashlib
-
 from faker import Faker
 
+from auth import hash_password
 from database import Base, SessionLocal, engine
 from models import Bed, RotaAssignment, Role, User
 
@@ -17,14 +16,14 @@ BEDS = [
 ]
 
 
-def hash_password(password):
-    return hashlib.sha256(password.encode()).hexdigest()
+def make_email(name):
+    return name.replace("Dr. ", "").replace(" ", ".").lower() + "@statcomm.test"
 
 
 def make_user(db, name, role, on_shift=True):
     user = User(
         name=name,
-        email=fake.unique.email(),
+        email=make_email(name),
         password_hash=hash_password("password123"),
         role=role,
         contact=f"ext {fake.random_int(1000, 9999)}",
