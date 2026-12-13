@@ -189,7 +189,15 @@ function Sample() {
               className="p-5"
             >
               <label htmlFor="resultsFile" className="text-sm text-gray-800">Results file</label>
-              <input id="resultsFile" type="file" className="block w-full mb-4" />
+              <input
+                id="resultsFile"
+                type="file"
+                className="block w-full mb-4 text-sm text-gray-800
+                  file:mr-4 file:rounded-md file:border-0 file:bg-black file:px-6 file:py-2
+                  file:text-white file:font-semibold file:cursor-pointer
+                  hover:file:bg-gray-700 file:transition file:duration-300
+                  focus:outline-none focus:ring-2 focus:ring-black rounded-md"
+              />
 
               <p className="text-sm text-gray-800">Priority</p>
               <div className="flex gap-4 mb-4">
