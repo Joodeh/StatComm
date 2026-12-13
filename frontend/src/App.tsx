@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Routes, Route } from "react-router";
+
 
 // Login Page imports
 import Login from "./login/Login";
@@ -20,6 +22,8 @@ import Sample from "./lab/Sample";
 import AdminDashboard from "./admin/AdminDashboard";
 
 function App() {
+    const [role, setRole] = useState<string | null>(null);
+  
   return (
     <Routes>
       {/* Authentication pages */}
