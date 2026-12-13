@@ -1,8 +1,9 @@
 import { BedItem } from "./BedItem";
 
-function BedCard(props: BedItem) {
+
+function BedCard(props: BedItem & { onEdit: () => void }) {
   return (
-    <div className="bg-gray-300 rounded-xl shadow-md">
+    <div className="relative bg-gray-300 rounded-xl shadow-md">
       {/* Card Header */}
       <div className="bg-gray-700 text-white px-5 py-4 rounded-t-xl">
         <h2 className="text-2xl">Bed {props.bedNumber}</h2>
@@ -47,9 +48,15 @@ function BedCard(props: BedItem) {
           >
             {props.status}
           </p>
+          </div>
         </div>
+      <button
+        onClick={props.onEdit}
+        className="absolute bottom-5 right-5 px-2 py-1 text-gray-800 hover:text-black"
+      >
+        Edit
+      </button>   
       </div>
-    </div>
   );
 }
 
