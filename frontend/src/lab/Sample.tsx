@@ -12,18 +12,18 @@ type SampleRequest = {
 
 function Sample() {
   // TODO: Hardcoded examples fetch later
-  const samples: SampleRequest[] = [
+  const [samples, setSamples] = useState<SampleRequest[]>([
     { id: 1, bedNumber: 11, patient: "SDray", test: "Blood test", doctor: "Dr Jawad", requestedAt: "2026-12-13T09:00", status: "Ready" },
     { id: 2, bedNumber: 12, patient: "MJawad", test: "Urine test", doctor: "Dr Sam", requestedAt: "2026-12-13T10:30", status: "Testing" },
     { id: 3, bedNumber: 13, patient: "Aloannou", test: "Allergy test", doctor: "Dr Arav", requestedAt: "2026-12-13T11:55", status: "Collected" },
-  ];
-  const steps = ["Collected", "Testing", "Ready"];
+  ]);
+  const steps: SampleRequest["status"][] = ["Collected", "Testing", "Ready"];
 
   const [selectedSample, setSelectedSample] = useState<SampleRequest | null>(null);
   const [priority, setPriority] = useState("routine");
   const [summary, setSummary] = useState("");
   const [notes, setNotes] = useState("");
-  const [sentTimes, setSentTimes] = useState<Record<number, string>>({});
+  const [leavingIds, setLeavingIds] = useState<number[]>([]);
   const [errorMessage, setErrorMessage] = useState("");
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
@@ -38,7 +38,18 @@ function Sample() {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4000);
   }
+  function advanceStatus(id: number) {
+    setSamples(
+      samples.map((sample) => {
+        if (sample.id !== id) return sample;
 
+        const nextStep = steps[steps.indexOf(sample.status) + 1];
+        if (nextStep === undefined) return sample;
+
+        return { ...sample, status: nextStep };
+      })
+    );
+  }
   async function handleSend() {
     if (selectedSample === null) return;
 
@@ -66,7 +77,11 @@ function Sample() {
       if (response.ok) {
         const saved = await response.json();
         const time = new Date(saved.timeSent).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        setSentTimes({ ...sentTimes, [selectedSample.id]: time });
+        const sentId = selectedSample.id;
+        setLeavingIds([...leavingIds, sentId]);
+        setTimeout(() => {
+          setSamples((current) => current.filter((sample) => sample.id !== sentId));
+        }, 500);
         showToast(`Results for ${selectedSample.patient} sent at ${time}`, "success");
         closePopup();
       } else {
@@ -98,8 +113,16 @@ function Sample() {
         </p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {samples.length === 0 && (
+          <p className="text-2xl text-gray-800">No samples waiting. The queue is clear!</p>
+        )}
         {samples.map((sample) => (
-          <div key={sample.id} className="bg-gray-300 rounded-xl shadow-md">
+          <div
+            key={sample.id}
+            className={`bg-gray-300 rounded-xl shadow-md transition-all duration-500 ${
+              leavingIds.includes(sample.id) ? "opacity-0 scale-95" : "opacity-100"
+            }`}
+          >
             <div className="bg-gray-700 text-white px-5 py-4 rounded-t-xl">
               <h2 className="text-2xl">Sample # {sample.id}</h2>
             </div>
@@ -131,24 +154,35 @@ function Sample() {
               <div className="mt-5 border-t pt-4">
                 <p className="text-sm text-gray-800 mb-2">Progress</p>
                 <div className="flex flex-wrap gap-2">
-                  {steps.map((step) => (
-                    <span
-                      key={step}
-                      className={`rounded-full border-2 px-3 py-1 text-sm ${steps.indexOf(step) <= steps.indexOf(sample.status)
-                          ? "bg-gray-700 text-white"
-                          : "bg-gray-100 text-gray-500"
+                  {steps.map((step) => {
+                    const stepIndex = steps.indexOf(step);
+                    const currentIndex = steps.indexOf(sample.status);
+                    const isDone = stepIndex <= currentIndex;
+                    const isNext = stepIndex === currentIndex + 1;
+
+                    return (
+                      <button
+                        key={step}
+                        type="button"
+                        disabled={!isNext}
+                        onClick={() => advanceStatus(sample.id)}
+                        aria-label={isNext ? `Mark as ${step}` : step}
+                        className={`rounded-full border-2 px-3 py-1 text-sm transition duration-300
+                          focus:outline-none focus:ring-2 focus:ring-black ${
+                          isDone
+                            ? "bg-gray-700 text-white"
+                            : isNext
+                              ? "bg-white text-gray-800 border-black hover:bg-gray-700 hover:text-white cursor-pointer"
+                              : "bg-gray-100 text-gray-500 cursor-not-allowed"
                         }`}
-                    >
-                      {step}
-                    </span>
-                  ))}
+                      >
+                        {step}
+                      </button>
+                    );
+                  })}
                 </div>
+                <p className="text-xs text-gray-700 mt-2">Click the next step to update progress.</p>                
               </div>
-              {sentTimes[sample.id] ? (
-                <p className="mt-5 inline-block rounded-full border-2 bg-green-300 px-3 py-1 font-semibold">
-                  Results sent at {sentTimes[sample.id]}
-                </p>
-              ) : (
                 <button
                   disabled={sample.status !== "Ready"}
                   onClick={() => setSelectedSample(sample)}
@@ -159,7 +193,6 @@ function Sample() {
                 >
                   Send results
                 </button>
-              )}
             </div>
           </div>
         ))}
