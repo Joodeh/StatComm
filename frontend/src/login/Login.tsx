@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import Header from "../components/Header";
+import Footer from "../components/Footer";
+
 function Login() {
   const [role, setRole] = useState("Doctor");
   const [email, setEmail] = useState("");
@@ -12,15 +15,15 @@ function Login() {
   function handleSubmit() {
     switch (role) {
       case "Doctor":
-        navigate("/doctor");
+        navigate("/clinicians/ward");
         break;
 
       case "Nurse":
-        navigate("/nurse");
+        navigate("/clinicians/ward");
         break;
 
       case "Lab Staff":
-        navigate("/lab");
+        navigate("/lab/samples");
         break;
 
       case "Admin":
@@ -29,10 +32,12 @@ function Login() {
     }
   }
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-400 p-4">
-      {/*Login Card*/}
-      <section
-        className="
+    <>
+      <Header />
+      <main className="min-h-screen flex items-center justify-center bg-gray-400 p-4">
+        {/*Login Card*/}
+        <section
+          className="
         w-full
         max-w-2xl
         lg:max-w-4xl
@@ -42,9 +47,9 @@ function Login() {
         shadow-md
         p-6
       "
-      >
-        <h1
-          className="
+        >
+          <h1
+            className="
           text-3xl
           md:text-4xl
           lg:text-5xl
@@ -52,32 +57,32 @@ function Login() {
           text-center
           mb-10
         "
-        >
-          Sign In
-        </h1>
+          >
+            Sign In
+          </h1>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSubmit();
-          }}
-          className="max-w-2xl mx-auto"
-        >
-          {/* Role selection */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSubmit();
+            }}
+            className="max-w-2xl mx-auto"
+          >
+            {/* Role selection */}
 
-          <p className="flex justify-center text-lg md:text-xl font-bold mb-4">
-            Role:
-          </p>
+            <p className="flex justify-center text-lg md:text-xl font-bold mb-4">
+              Role:
+            </p>
 
-          <div className="mb-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
-            {/* Buttons */}
-            {OPTIONS.map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => setRole(option)}
-                aria-pressed={role === option}
-                className={`
+            <div className="mb-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+              {/* Buttons */}
+              {OPTIONS.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => setRole(option)}
+                  aria-pressed={role === option}
+                  className={`
                   rounded-full
                   border border-black
                   w-full
@@ -96,25 +101,25 @@ function Login() {
                   }
                   
                   `}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
 
-          {/* Email */}
-          <input
-            id="email"
-            name="email"
-            autoComplete="username"
-            type="email"
-            placeholder="Email"
-            pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}"
-            title="Please enter your valid email address (e.g. user@example.com)"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className="
+            {/* Email */}
+            <input
+              id="email"
+              name="email"
+              autoComplete="username"
+              type="email"
+              placeholder="Email"
+              pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}"
+              title="Please enter your valid email address (e.g. user@example.com)"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className="
               w-full
               rounded-md
               border border-black
@@ -126,19 +131,19 @@ function Login() {
               hover:bg-gray-400 hover:ring-2 hover:ring-black
               transition
             "
-          />
+            />
 
-          {/* Password */}
-          <input
-            id="password"
-            name="password"
-            autoComplete="current-password"
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            className="
+            {/* Password */}
+            <input
+              id="password"
+              name="password"
+              autoComplete="current-password"
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className="
               w-full
               rounded-md
               border border-black
@@ -150,13 +155,13 @@ function Login() {
               hover:bg-gray-400 hover:ring-2 hover:ring-black
               transition
             "
-          />
+            />
 
-          {/* Submit */}
-          <div className="flex flex-col items-center gap-8">
-            <button
-              type="submit"
-              className="
+            {/* Submit */}
+            <div className="flex flex-col items-center gap-8">
+              <button
+                type="submit"
+                className="
                 rounded-md
                 bg-black
                 px-8 py-3
@@ -166,13 +171,13 @@ function Login() {
                 focus:ring-2 focus:ring-black focus:bg-gray-700
                 transition
               "
-            >
-              Sign in
-            </button>
+              >
+                Sign in
+              </button>
 
-            <Link
-              to="/forgot-password"
-              className="
+              <Link
+                to="/forgot-password"
+                className="
                 rounded-md
                 bg-black
                 px-4 py-2
@@ -182,14 +187,16 @@ function Login() {
                 hover:bg-gray-700
                 focus:ring-2 focus:ring-black focus:bg-gray-700
                 transition"
-            >
-              Forgot password?
-            </Link>
+              >
+                Forgot password?
+              </Link>
+            </div>
+          </form>
+        </section>
+      </main>
 
-          </div>
-        </form>
-      </section>
-    </main>
+      <Footer />
+    </>
   );
 }
 

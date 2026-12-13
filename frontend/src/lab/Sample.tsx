@@ -1,7 +1,8 @@
-function NurseDashboard() {
+// TODO (for Sam): refactor your code to fit in this page.
+
+function Sample() {
   return (
     <main className="min-h-screen flex items-center justify-center bg-gray-400 p-4">
-      {/*Login Card*/}
       <section
         className="
         w-full
@@ -23,12 +24,12 @@ function NurseDashboard() {
           text-center
           mb-10
         "
-        > 
-          Nurse Page Example
+        >
+          Queue Sample Page Example
         </h1>
       </section>
     </main>
   );
 }
 
-export default NurseDashboard;
+export default Sample;
