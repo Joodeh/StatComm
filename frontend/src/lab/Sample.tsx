@@ -1,6 +1,21 @@
 // TODO (for Sam): refactor your code to fit in this page.
+import { useState } from "react";
+type SampleRequest = {
+  id: number;
+  bedNumber: number;
+  patient: string;
+  test: string;
+  doctor: string;
+  status: "Collected" | "Testing" | "Ready";
+};
 
 function Sample() {
+  const samples: SampleRequest[] = [
+    {id: 1, bedNumber: 11, patient: "SDray", test: "Blood test", doctor: "Dr Jawad", status: "Ready" },
+    {id: 2, bedNumber: 12, patient: "MJawad", test: "Urine test", doctor: "Dr Sam", status: "Testing" },
+    {id: 3, bedNumber: 13, patient: "Aloannou", test: "Allergy test", doctor: "Dr Arav", status: "Collected" },
+  ];
+  const steps = ["Collected", "Testing", "Ready"];
   return (
     <main className="min-h-screen flex items-center justify-center bg-gray-400 p-4">
       <section
