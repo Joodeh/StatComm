@@ -6,15 +6,16 @@ type SampleRequest = {
   patient: string;
   test: string;
   doctor: string;
+  requestedAt: string;
   status: "Collected" | "Testing" | "Ready";
 };
 
 function Sample() {
   // TODO: Hardcoded examples fetch later
   const samples: SampleRequest[] = [
-    { id: 1, bedNumber: 11, patient: "SDray", test: "Blood test", doctor: "Dr Jawad", status: "Ready" },
-    { id: 2, bedNumber: 12, patient: "MJawad", test: "Urine test", doctor: "Dr Sam", status: "Testing" },
-    { id: 3, bedNumber: 13, patient: "Aloannou", test: "Allergy test", doctor: "Dr Arav", status: "Collected" },
+    { id: 1, bedNumber: 11, patient: "SDray", test: "Blood test", doctor: "Dr Jawad", requestedAt: "2026-12-13T09:00", status: "Ready" },
+    { id: 2, bedNumber: 12, patient: "MJawad", test: "Urine test", doctor: "Dr Sam", requestedAt: "2026-12-13T10:30", status: "Testing" },
+    { id: 3, bedNumber: 13, patient: "Aloannou", test: "Allergy test", doctor: "Dr Arav", requestedAt: "2026-12-13T11:55", status: "Collected" },
   ];
   const steps = ["Collected", "Testing", "Ready"];
 
@@ -100,7 +101,7 @@ function Sample() {
         {samples.map((sample) => (
           <div key={sample.id} className="bg-gray-300 rounded-xl shadow-md">
             <div className="bg-gray-700 text-white px-5 py-4 rounded-t-xl">
-              <h2 className="text-2xl">Bed {sample.bedNumber}</h2>
+              <h2 className="text-2xl">Sample # {sample.id}</h2>
             </div>
 
             <div className="p-5">
@@ -116,6 +117,14 @@ function Sample() {
                 <div>
                   <p className="text-sm text-gray-800">Requested by</p>
                   <p className="font-semibold">{sample.doctor}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-800">Requested</p>
+                  <p className="font-semibold">
+                    {new Date(sample.requestedAt).toLocaleString([], {
+                      day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
+                    })}
+                  </p>
                 </div>
               </div>
 
@@ -165,7 +174,7 @@ function Sample() {
           >
             <div className="bg-gray-700 text-white px-5 py-4 rounded-t-xl">
               <h2 id="dialog-title" className="text-2xl">
-                Send results for {selectedSample.patient} (Bed {selectedSample.bedNumber})
+                Send results for {selectedSample.id} ({selectedSample.patient})
               </h2>
               <p className="text-sm text-gray-200">
                 {selectedSample.test} · requested by {selectedSample.doctor}
