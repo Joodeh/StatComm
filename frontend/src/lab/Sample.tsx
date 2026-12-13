@@ -24,6 +24,7 @@ function Sample() {
   const [notes, setNotes] = useState("");
   const [sentTimes, setSentTimes] = useState<Record<number, string>>({});
   const [errorMessage, setErrorMessage] = useState("");
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
   function closePopup() {
     setSelectedSample(null);
@@ -32,41 +33,63 @@ function Sample() {
     setNotes("");
     setErrorMessage("");
   }
+  function showToast(message: string, type: "success" | "error") {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 4000);
+  }
+
   async function handleSend() {
-    if (selectedSample === null) 
-      return;
+    if (selectedSample === null) return;
 
     if (summary === "") {
-      setErrorMessage("Please add a summary before sending.");
+      setErrorMessage("Please add a summary before sending");
       return;
     }
 
-    const response = await fetch("https://localhost:8000/results", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sampleId: selectedSample.id,
-        patientName: selectedSample.patient,
-        patientBed: selectedSample.bedNumber,
-        testName: selectedSample.test,
-        doctor: selectedSample.doctor,
-        priority: priority,
-        summary: summary,
-        notes: notes,
-      }),
-    });
+    try {
+      const response = await fetch("https://localhost:8000/results", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sampleId: selectedSample.id,
+          patientName: selectedSample.patient,
+          patientBed: selectedSample.bedNumber,
+          testName: selectedSample.test,
+          doctor: selectedSample.doctor,
+          priority: priority,
+          summary: summary,
+          notes: notes,
+        }),
+      });
 
-    if (response.ok) {
-      const saved = await response.json();
-      const time = new Date(saved.timeSent).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      setSentTimes({ ...sentTimes, [selectedSample.id]: time });
+      if (response.ok) {
+        const saved = await response.json();
+        const time = new Date(saved.timeSent).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        setSentTimes({ ...sentTimes, [selectedSample.id]: time });
+        showToast(`Results for ${selectedSample.patient} sent at ${time}`, "success");
+        closePopup();
+      } else {
+        closePopup();
+        showToast("The server rejected the results. Please try again.", "error");
+      }
+    } catch {
       closePopup();
-    } else {
-      setErrorMessage("Results could not be sent try again.");
+      showToast("Could not connect to the server. Results were not sent.", "error");
     }
   }
   return (
     <div className="p-4">
+      {toast && (
+        <div
+          role={toast.type === "error" ? "alert" : "status"}
+          className={`fixed top-4 left-1/2 -translate-x-1/2 z-[60] rounded-lg px-6 py-3
+            font-semibold shadow-md shadow-gray-950 border-2 border-black ${
+            toast.type === "error" ? "bg-red-300" : "bg-green-300"
+          }`}
+        >
+          {toast.message}
+        </div>
+      )}
       <div className="mb-6">
         <h1 className="text-4xl font-bold text-gray-800">Sample Queue</h1>
         <p className="text-xl text-gray-800 mt-2">
