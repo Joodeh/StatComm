@@ -8,7 +8,7 @@ def create_ssl_context(config, default_ssl_context_factory):
     return context
 
 if __name__ == "__main__":
-    config = uvicorn.Config(
+    uvicorn.run(
         "main:app",
         host="127.0.0.1",
         port=8000,
@@ -17,5 +17,3 @@ if __name__ == "__main__":
         ssl_keyfile="certs/key.pem",
         ssl_context_factory=create_ssl_context
     )
-    server = uvicorn.Server(config)
-    server.run()
