@@ -12,17 +12,65 @@ type SampleRequest = {
 function Sample() {
   // TODO: Hardcoded examples fetch later
   const samples: SampleRequest[] = [
-    {id: 1, bedNumber: 11, patient: "SDray", test: "Blood test", doctor: "Dr Jawad", status: "Ready" },
-    {id: 2, bedNumber: 12, patient: "MJawad", test: "Urine test", doctor: "Dr Sam", status: "Testing" },
-    {id: 3, bedNumber: 13, patient: "Aloannou", test: "Allergy test", doctor: "Dr Arav", status: "Collected" },
+    { id: 1, bedNumber: 11, patient: "SDray", test: "Blood test", doctor: "Dr Jawad", status: "Ready" },
+    { id: 2, bedNumber: 12, patient: "MJawad", test: "Urine test", doctor: "Dr Sam", status: "Testing" },
+    { id: 3, bedNumber: 13, patient: "Aloannou", test: "Allergy test", doctor: "Dr Arav", status: "Collected" },
   ];
   const steps = ["Collected", "Testing", "Ready"];
-   return (
+
+  const [selectedSample, setSelectedSample] = useState<SampleRequest | null>(null);
+  const [priority, setPriority] = useState("routine");
+  const [summary, setSummary] = useState("");
+  const [notes, setNotes] = useState("");
+  const [sentTimes, setSentTimes] = useState<Record<number, string>>({});
+  const [errorMessage, setErrorMessage] = useState("");
+
+  function closePopup() {
+    setSelectedSample(null);
+    setPriority("routine");
+    setSummary("");
+    setNotes("");
+    setErrorMessage("");
+  }
+  async function handleSend() {
+    if (selectedSample === null) 
+      return;
+
+    if (summary === "") {
+      setErrorMessage("Please add a summary before sending.");
+      return;
+    }
+
+    const response = await fetch("http://localhost:8000/results", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sampleId: selectedSample.id,
+        patientName: selectedSample.patient,
+        patientBed: selectedSample.bedNumber,
+        testName: selectedSample.test,
+        doctor: selectedSample.doctor,
+        priority: priority,
+        summary: summary,
+        notes: notes,
+      }),
+    });
+
+    if (response.ok) {
+      const saved = await response.json();
+      const time = new Date(saved.timeSent).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      setSentTimes({ ...sentTimes, [selectedSample.id]: time });
+      closePopup();
+    } else {
+      setErrorMessage("Results could not be sent try again.");
+    }
+  }
+  return (
     <div className="p-4">
       <div className="mb-6">
         <h1 className="text-4xl font-bold text-gray-800">Sample Queue</h1>
         <p className="text-xl text-gray-800 mt-2">
-          Track requested samples and send results when they are ready.
+          Track requested samples and send results when they are ready
         </p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -54,28 +102,122 @@ function Sample() {
                   {steps.map((step) => (
                     <span
                       key={step}
-                      className={`rounded-full border-2 px-3 py-1 text-sm ${
-                        steps.indexOf(step) <= steps.indexOf(sample.status)
+                      className={`rounded-full border-2 px-3 py-1 text-sm ${steps.indexOf(step) <= steps.indexOf(sample.status)
                           ? "bg-gray-700 text-white"
                           : "bg-gray-100 text-gray-500"
-                      }`}
+                        }`}
                     >
                       {step}
                     </span>
                   ))}
                 </div>
               </div>
-              <button
-                disabled={sample.status !== "Ready"}
-                className="mt-5 rounded-md bg-black px-6 py-2 text-white font-semibold
-                  hover:bg-gray-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-              >
-                Send results
-              </button>
+              {sentTimes[sample.id] ? (
+                <p className="mt-5 inline-block rounded-full border-2 bg-green-300 px-3 py-1 font-semibold">
+                  Results sent at {sentTimes[sample.id]}
+                </p>
+              ) : (
+                <button
+                  disabled={sample.status !== "Ready"}
+                  onClick={() => setSelectedSample(sample)}
+                  className="mt-5 rounded-md bg-black px-6 py-2 text-white font-semibold
+                    hover:bg-gray-700 disabled:bg-gray-400 disabled:cursor-not-allowed
+                    focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2
+                    transition duration-300"
+                >
+                  Send results
+                </button>
+              )}
             </div>
           </div>
         ))}
       </div>
+      {selectedSample && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dialog-title"
+            className="bg-gray-300 rounded-xl shadow-md w-full max-w-lg"
+          >
+            <div className="bg-gray-700 text-white px-5 py-4 rounded-t-xl">
+              <h2 id="dialog-title" className="text-2xl">
+                Send results for {selectedSample.patient} (Bed {selectedSample.bedNumber})
+              </h2>
+              <p className="text-sm text-gray-200">
+                {selectedSample.test} · requested by {selectedSample.doctor}
+              </p>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSend();
+              }}
+              className="p-5"
+            >
+              <label htmlFor="resultsFile" className="text-sm text-gray-800">Results file</label>
+              <input id="resultsFile" type="file" className="block w-full mb-4" />
+
+              <p className="text-sm text-gray-800">Priority</p>
+              <div className="flex gap-4 mb-4">
+                {["routine", "urgent"].map((level) => (
+                  <label key={level} className="flex items-center gap-2 font-semibold">
+                    <input
+                      type="radio"
+                      name="priority"
+                      value={level}
+                      checked={priority === level}
+                      onChange={() => setPriority(level)}
+                    />
+                    {level}
+                  </label>
+                ))}
+              </div>
+
+              <label htmlFor="summary" className="text-sm text-gray-800">Summary</label>
+              <textarea
+                id="summary"
+                rows={3}
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                className="bg-white w-full rounded-lg border border-black p-3 mb-4 shadow-md shadow-gray-950
+                  hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black focus:bg-gray-200
+                  transition duration-300"
+              />
+              <label htmlFor="notes" className="text-sm text-gray-800">Notes (optional)</label>
+              <textarea
+                id="notes"
+                rows={3}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="bg-white w-full rounded-lg border border-black p-3 mb-4 shadow-md shadow-gray-950
+                  hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black focus:bg-gray-200
+                  transition duration-300"
+              />
+              {errorMessage && <p className="text-red-700 font-semibold mb-4">{errorMessage}</p>}
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={closePopup}
+                  className="rounded-md border border-black px-6 py-2 font-semibold
+                    hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-black transition duration-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-md bg-black px-6 py-2 text-white font-semibold
+                    hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-black
+                    focus:ring-offset-2 transition duration-300"
+                >
+                  Send
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

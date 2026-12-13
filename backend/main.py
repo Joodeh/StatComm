@@ -18,10 +18,16 @@ def index():
     return {"HI THIS IS A TEST THINGY"}
 
 class LabResult(BaseModel):
+    sampleId: int
     patientName: str
-    patientBed: str
-    patientUrgent: Literal["non-urgent", "medium-urgent", "highly-urgent"]
+    patientBed: int
+    testName: str
+    doctor: str
+    priority: Literal["routine", "urgent"]
+    summary: str
+    notes: str = ""
     timeSent: datetime | None = None
+    acknowledged: bool = False
 results = []
 @app.get("/results")
 def get_results():
