@@ -115,6 +115,8 @@ class Alert(Base):
     )
     created_at: Mapped[datetime] = mapped_column(default=datetime.now)
     acknowledged_at: Mapped[datetime | None]
+    response_seconds: Mapped[int | None]
     resend_count: Mapped[int] = mapped_column(default=0)
+    last_resent_at: Mapped[datetime | None]
     result: Mapped[LabResult] = relationship()
     recipient: Mapped[User] = relationship()

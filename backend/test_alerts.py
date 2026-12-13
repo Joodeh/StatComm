@@ -86,6 +86,10 @@ def acknowledge(alert_id, staff_id):
     return client.post(f"/alerts/{alert_id}/acknowledge", json={"staff_id": staff_id})
 
 
+def resend(alert_id, staff_id):
+    return client.post(f"/alerts/{alert_id}/resend", json={"staff_id": staff_id})
+
+
 def test_covering_doctor_and_nurse_are_alerted(db):
     doctor = add_user(db, "Dr Harry")
     nurse = add_user(db, "Kim Kitsuragi", role=Role.nurse)
@@ -301,3 +305,123 @@ def test_lab_view_of_unknown_result_returns_404(db):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Result not found"
+
+
+def test_response_time_is_stored_on_acknowledge(db):
+    doctor = add_user(db, "Dr Timer")
+    add_bed(db, 501, doctor=doctor)
+    submit_result(501)
+    alert_id = first_alert_id(doctor.id)
+
+    body = acknowledge(alert_id, doctor.id).json()
+
+    assert body["response_seconds"] is not None
+    assert body["response_seconds"] >= 0
+
+
+def test_response_time_is_empty_before_acknowledge(db):
+    doctor = add_user(db, "Dr Waiting")
+    add_bed(db, 502, doctor=doctor)
+    submit_result(502)
+
+    body = client.get("/alerts", params={"staff_id": doctor.id}).json()[0]
+
+    assert body["status"] == "sent"
+    assert body["response_seconds"] is None
+
+
+def test_response_time_is_not_overwritten_by_a_second_acknowledge(db):
+    doctor = add_user(db, "Dr Steady")
+    add_bed(db, 503, doctor=doctor)
+    submit_result(503)
+    alert_id = first_alert_id(doctor.id)
+
+    first = acknowledge(alert_id, doctor.id).json()
+    second = acknowledge(alert_id, doctor.id).json()
+
+    assert second["response_seconds"] == first["response_seconds"]
+
+
+def test_lab_staff_can_resend_an_unacknowledged_alert(db):
+    doctor = add_user(db, "Dr Ignoring")
+    lab = add_user(db, "Lab Tech", role=Role.lab)
+    add_bed(db, 601, doctor=doctor)
+    submit_result(601)
+    alert_id = first_alert_id(doctor.id)
+    sent_at = client.get("/alerts", params={"staff_id": doctor.id}).json()[0]["created_at"]
+
+    body = resend(alert_id, lab.id).json()
+
+    assert body["resend_count"] == 1
+    assert body["last_resent_at"] is not None
+    assert body["created_at"] == sent_at
+    assert body["status"] == "sent"
+
+
+def test_resending_twice_increments_the_count(db):
+    doctor = add_user(db, "Dr Still Ignoring")
+    lab = add_user(db, "Lab Tech", role=Role.lab)
+    add_bed(db, 602, doctor=doctor)
+    submit_result(602)
+    alert_id = first_alert_id(doctor.id)
+
+    resend(alert_id, lab.id)
+    body = resend(alert_id, lab.id).json()
+
+    assert body["resend_count"] == 2
+
+
+def test_non_lab_staff_cannot_resend(db):
+    doctor = add_user(db, "Dr Meddling")
+    add_bed(db, 603, doctor=doctor)
+    submit_result(603)
+    alert_id = first_alert_id(doctor.id)
+
+    response = resend(alert_id, doctor.id)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Only lab staff can resend alerts"
+
+
+def test_cannot_resend_an_acknowledged_alert(db):
+    doctor = add_user(db, "Dr Responsive")
+    lab = add_user(db, "Lab Tech", role=Role.lab)
+    add_bed(db, 604, doctor=doctor)
+    submit_result(604)
+    alert_id = first_alert_id(doctor.id)
+    acknowledge(alert_id, doctor.id)
+
+    response = resend(alert_id, lab.id)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Alert already acknowledged"
+
+
+def test_resending_unknown_alert_returns_404(db):
+    lab = add_user(db, "Lab Tech", role=Role.lab)
+
+    response = resend(9999, lab.id)
+
+    assert response.status_code == 404
+
+
+def test_lab_results_list_shows_rota_and_acknowledgement(db):
+    doctor = add_user(db, "Dr Listed")
+    nurse = add_user(db, "Nurse Listed", role=Role.nurse)
+    add_bed(db, 701, doctor=doctor, nurse=nurse)
+    submit_result(701)
+
+    rows = client.get("/lab-results").json()
+
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["bed_number"] == 701
+    assert row["patient_initials"] == "AB"
+    assert row["covering_doctor"] == "Dr Listed"
+    assert row["covering_nurse"] == "Nurse Listed"
+    assert row["alerts_sent"] == 2
+    assert row["acknowledged"] is False
+
+    acknowledge(first_alert_id(doctor.id), doctor.id)
+
+    assert client.get("/lab-results").json()[0]["acknowledged"] is True
