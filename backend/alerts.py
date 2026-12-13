@@ -1,9 +1,10 @@
+from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Alert, AlertReason, Bed, LabResult, Priority, RotaAssignment
+from models import Alert, AlertReason, AlertStatus, Bed, LabResult, Priority, RotaAssignment
 
 router = APIRouter()
 
@@ -16,6 +17,8 @@ class ResultIn(BaseModel):
     notes: str | None = None
     requested_by_id: int | None = None
 
+class AcknowledgeIn(BaseModel):
+    staff_id: int
 
 def alert_to_dict(alert):
     return {
@@ -53,14 +56,36 @@ def submit_lab_result(payload: ResultIn, db: Session = Depends(get_db)):
 
     created = create_alerts_for_result(db, result)
 
-    return {
+    response = {
         "result_id": result.id,
         "alerts_created": len(created),
         "recipients": [
             {"staff_id": a.recipient_id, "name": a.recipient.name, "reason": a.reason.value}
             for a in created
         ],
+        "unrouted": len(created) == 0,
     }
+
+    if not created:
+        response["unrouted_reason"] = unrouted_reason(db, result)
+
+    return response
+
+
+def unrouted_reason(db: Session, result):
+    rota = (
+        db.query(RotaAssignment)
+        .filter(RotaAssignment.bed_id == result.bed_id)
+        .first()
+    )
+
+    if rota is None:
+        return "No rota assignment for this bed"
+
+    if rota.doctor_id is None and rota.nurse_id is None:
+        return "Rota exists but no staff are assigned to this bed"
+
+    return "All staff covering this bed are off shift"
 
 
 @router.get("/alerts")
@@ -108,3 +133,43 @@ def create_alerts_for_result(db: Session, result):
 
     db.commit()
     return created
+
+
+@router.post("/alerts/{alert_id}/acknowledge")
+def acknowledge_alert(alert_id: int, payload: AcknowledgeIn, db: Session = Depends(get_db)):
+    alert = db.get(Alert, alert_id)
+    if alert is None:
+        raise HTTPException(status_code=404, detail="Alert not found")
+
+    if alert.recipient_id != payload.staff_id:
+        raise HTTPException(status_code=403, detail="Not your alert")
+
+    if alert.status is AlertStatus.acknowledged:
+        return alert_to_dict(alert)
+
+    alert.status = AlertStatus.acknowledged
+    alert.acknowledged_at = datetime.now()
+    db.commit()
+    db.refresh(alert)
+    return alert_to_dict(alert)
+
+
+@router.get("/lab-results/{result_id}/alerts")
+def get_result_alerts(result_id: int, db: Session = Depends(get_db)):
+    result = db.get(LabResult, result_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Result not found")
+
+    alerts = db.query(Alert).filter(Alert.result_id == result_id).all()
+
+    response = {
+        "result_id": result_id,
+        "unrouted": len(alerts) == 0,
+        "acknowledged": any(a.status is AlertStatus.acknowledged for a in alerts),
+        "alerts": [alert_to_dict(a) for a in alerts],
+    }
+
+    if not alerts:
+        response["unrouted_reason"] = unrouted_reason(db, result)
+
+    return response
