@@ -41,7 +41,7 @@ function Sample() {
       return;
     }
 
-    const response = await fetch("http://localhost:8000/results", {
+    const response = await fetch("https://localhost:8000/results", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
