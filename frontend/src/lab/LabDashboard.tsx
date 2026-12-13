@@ -1,33 +1,36 @@
+import { Outlet } from "react-router";
+
+import Header from "../components/Header";
+import Footer from "../components/Footer";
+import MobileMenu from "../components/MobileMenu";
+import DesktopMenu from "../components/DesktopMenu";
+
 function LabDashboard() {
+  // defining links prop to pass onto the menus
+  const medicalLinks = [
+  { label: "Sample Queue", path: "/lab/samples" },
+  { label: "Results", path: "/lab/results" },
+  { label: "Staff", path: "/lab/staff" },
+];
+
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-400 p-4">
-      {/*Login Card*/}
-      <section
-        className="
-        w-full
-        max-w-2xl
-        lg:max-w-4xl
-        rounded-3xl
-        bg-gray-300
-        shadow-black
-        shadow-md
-        p-6
-      "
-      >
-        <h1
-          className="
-          text-3xl
-          md:text-4xl
-          lg:text-5xl
-          font-semibold
-          text-center
-          mb-10
-        "
-        > 
-          Lab Page Example
-        </h1>
-      </section>
-    </main>
+    <div className="min-h-screen w-full">
+      {/* Application Header */}
+      <Header />
+      <MobileMenu links={medicalLinks}/>
+      {/* Application Body */}
+      <div className="flex">
+        <DesktopMenu links={medicalLinks} />
+
+        {/* Main Page Content */}
+        <main className="flex-1 p-6 min-w-0">
+          <Outlet />
+        </main>
+      </div>
+
+      {/* Application Footer */}
+      <Footer />
+    </div>
   );
 }
 
