@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import ResultDialog from "./ResultDialog";
 import Button from "../../components/Button";
-import { urgencyStyle } from "../../format";
+import { isUrgent, urgencyStyle } from "../../format";
 import { useAlerts } from "../../hooks/useAlerts";
 import { useUser } from "../../hooks/useUser";
 
@@ -33,7 +33,8 @@ function AlertToast() {
 
   useEffect(() => {
     const fresh = alerts.filter(
-      (a) => a.status === "sent" && !seen.current.has(a.id),
+      (a) =>
+        a.status === "sent" && isUrgent(a.urgency) && !seen.current.has(a.id),
     );
     alerts.forEach((a) => seen.current.add(a.id));
 
