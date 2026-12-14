@@ -4,7 +4,6 @@ import { BedItem } from "./BedItem";
 
 const DOCTORS = ["Dr. Harry", "Dr. Susie", "Dr. Theo", "Dr. Raiden", "Dr. Mario", "Dr. G-Man"];
 const NURSES = ["Kim Kitsuragi", "Ralsei", "Madeline", "Liu Kang", "Luigi", "Chell"];
-const STATUSES = ["Stable", "Urgent", "Results Pending", "Acknowledged"];
 
 
 function EditBed({
@@ -18,10 +17,27 @@ function EditBed({
 }) {
   const [patient, setPatient] = useState(bed.patient);
   const [age, setAge] = useState(String(bed.age));
-  const [doctor, setDoctor] = useState(bed.doctor);
-  const [nurse, setNurse] = useState(bed.nurse);
-  const [status, setStatus] = useState(bed.status);
+  const [doctors, setDoctors] = useState(bed.doctors);
+  const [nurses, setNurses] = useState(bed.nurses);
   const [errorMessage, setErrorMessage] = useState("");
+
+  function toggleDoctor(name: string) {
+    if (doctors.includes(name)) {
+      setDoctors(doctors.filter((n) => n !== name));
+    } else {
+      setDoctors([...doctors, name]);
+    }
+  }
+
+  function toggleNurse(name: string) {
+    if (nurses.includes(name)) {
+      setNurses(nurses.filter((n) => n !== name));
+    } else {
+      setNurses([...nurses, name]);
+    }
+  }
+   const availableDoctors = DOCTORS.filter((name) => !doctors.includes(name));
+  const availableNurses = NURSES.filter((name) => !nurses.includes(name));
 
   function handleSave() {
     if (!/^[A-Za-z]{2,3}$/.test(patient.trim())) {
@@ -35,8 +51,19 @@ function EditBed({
       return;
     }
 
+    if (doctors.length === 0) {
+      setErrorMessage("Please choose at least one doctor");
+      return;
+    }
+
+    if (nurses.length === 0) {
+      setErrorMessage("Please choose at least one nurse");
+      return;
+    }
+
+    // the status is not edited here, it updates from the lab results
     onSave(
-      new BedItem(bed.id, bed.bedNumber, patient.trim().toUpperCase(), ageNumber, doctor, nurse, status)
+      new BedItem(bed.id, bed.bedNumber, patient.trim().toUpperCase(), ageNumber, doctors, nurses, bed.status)
     );
   }
 
@@ -86,55 +113,87 @@ function EditBed({
               transition duration-300"
           />
 
-          <label htmlFor="doctor" className="text-sm text-gray-800">Doctor</label>
-          <select
-            id="doctor"
-            value={doctor}
-            onChange={(e) => setDoctor(e.target.value)}
-            className="bg-white w-full rounded-lg border border-black p-3 mb-4 shadow-md shadow-gray-950
-              hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black focus:bg-gray-200
-              transition duration-300"
-          >
-            {DOCTORS.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
+            {/* Doctors */}
+            <div className="mb-4">
+            <p className="text-sm text-gray-800">Doctor(s) (click a name to move it)</p>
+            <div className="grid grid-cols-2 gap-3 mt-1">
+              <div>
+                <p className="text-xs text-gray-800">Available</p>
+                <div className="bg-white h-28 overflow-y-auto rounded-lg border border-black p-2">
+                  {availableDoctors.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => toggleDoctor(name)}
+                      className="block w-full text-left rounded-md px-2 py-1 font-semibold
+                        hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-          <label htmlFor="nurse" className="text-sm text-gray-800">Nurse</label>
-          <select
-            id="nurse"
-            value={nurse}
-            onChange={(e) => setNurse(e.target.value)}
-            className="bg-white w-full rounded-lg border border-black p-3 mb-4 shadow-md shadow-gray-950
-              hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black focus:bg-gray-200
-              transition duration-300"
-          >
-            {NURSES.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
+              <div>
+                <p className="text-xs text-gray-800">Assigned</p>
+                <div className="bg-white h-28 overflow-y-auto rounded-lg border border-black p-2">
+                  {doctors.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => toggleDoctor(name)}
+                      className="block w-full text-left rounded-md px-2 py-1 font-semibold
+                        hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+          {/* Nurses */}
+          <div className="mb-4">
+            <p className="text-sm text-gray-800">Nurse(s) (click a name to move it)</p>
+            <div className="grid grid-cols-2 gap-3 mt-1">
+              <div>
+                <p className="text-xs text-gray-800">Available</p>
+                <div className="bg-white h-28 overflow-y-auto rounded-lg border border-black p-2">
+                  {availableNurses.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => toggleNurse(name)}
+                      className="block w-full text-left rounded-md px-2 py-1 font-semibold
+                        hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-          <label htmlFor="status" className="text-sm text-gray-800">Status</label>
-          <select
-            id="status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="bg-white w-full rounded-lg border border-black p-3 mb-4 shadow-md shadow-gray-950
-              hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black focus:bg-gray-200
-              transition duration-300"
-          >
-            {STATUSES.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
+              <div>
+                <p className="text-xs text-gray-800">Assigned</p>
+                <div className="bg-white h-28 overflow-y-auto rounded-lg border border-black p-2">
+                  {nurses.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => toggleNurse(name)}
+                      className="block w-full text-left rounded-md px-2 py-1 font-semibold
+                        hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
 
-          {errorMessage && <p className="text-red-700 font-semibold mb-4">{errorMessage}</p>}
+ 
+        {errorMessage && <p className="text-red-700 font-semibold mb-4">{errorMessage}</p>}
 
           <div className="flex justify-end gap-3">
             <button

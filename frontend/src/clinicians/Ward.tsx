@@ -12,12 +12,12 @@ function Ward() {
   // TODO: currently beds are hardcoded entries if we have time we can fetch and display using fastAPI
   // TODO: Rota Management and viewing individual beds and staff associated with them
   const [beds, setBeds] = useState([
-    new BedItem(1, 101, "TC", 65, "Dr. Harry", "Kim Kitsuragi", "Stable"),
-    new BedItem(2, 102, "KD", 72, "Dr. Susie", "Ralsei", "Urgent"),
-    new BedItem(3, 103, "MO", 58, "Dr. Theo", "Madeline", "Results Pending"),
-    new BedItem(4, 104, "SZ", 35, "Dr. Raiden", "Liu Kang", "Results Pending"),
-    new BedItem(5, 105, "PP", 25, "Dr. Mario", "Luigi", "Results Pending"),
-    new BedItem(6, 106, "GF", 28, "Dr. G-Man", "Chell", "Acknowledged"),
+    new BedItem(1, 101, "TC", 65, ["Dr. Harry"], ["Kim Kitsuragi"], "Stable"),
+    new BedItem(2, 102, "KD", 72, ["Dr. Susie"], ["Ralsei"], "Urgent"),
+    new BedItem(3, 103, "MO", 58, ["Dr. Theo"], ["Madeline"], "Results Pending"),
+    new BedItem(4, 104, "SZ", 35, ["Dr. Raiden"], ["Liu Kang"], "Results Pending"),
+    new BedItem(5, 105, "PP", 25, ["Dr. Mario"], ["Luigi"], "Results Pending"),
+    new BedItem(6, 106, "GF", 28, ["Dr. G-Man"], ["Chell"], "Acknowledged"),
   ]);
 
   const editingBed = beds.find((bed) => bed.id === editingId);
@@ -29,8 +29,8 @@ function Ward() {
       // numbers turned to strings
       bed.bedNumber.toString().includes(search.toLowerCase()) ||
       bed.patient.toLowerCase().includes(search.toLowerCase()) ||
-      bed.doctor.toLowerCase().includes(search.toLowerCase()) ||
-      bed.nurse.toLowerCase().includes(search.toLowerCase());
+      bed.doctors.join(" ").toLowerCase().includes(search.toLowerCase()) ||
+      bed.nurses.join(" ").toLowerCase().includes(search.toLowerCase());
 
     const StatusMatch = statusFilter === "All" || statusFilter === bed.status;
 
@@ -107,6 +107,7 @@ function Ward() {
             onSave={(updatedBed) => {
               setBeds(beds.map((bed) => (bed.id === updatedBed.id ? updatedBed : bed)));
               setSavedMessage(`Bed ${updatedBed.bedNumber} updated`);
+              setTimeout(() => setSavedMessage(""), 4000);
               setEditingId(null);
             }}
             onClose={() => setEditingId(null)}
