@@ -1,14 +1,11 @@
 import { useState } from "react";
 
 import ResultDialog from "./components/ResultDialog";
-import {
-  URGENCY_STYLE,
-  currentUser,
-  formatTime,
-  isUrgent,
-  useAlerts,
-} from "../hooks/useAlerts";
-import type { Alert } from "../hooks/useAlerts";
+import Button from "../components/Button";
+import { formatTime, isUrgent, urgencyStyle } from "../format";
+import { useAlerts } from "../hooks/useAlerts";
+import { useUser } from "../hooks/useUser";
+import type { Alert } from "../types";
 
 function StatusPill({ alert }: { alert: Alert }) {
   if (alert.status === "acknowledged") {
@@ -21,7 +18,7 @@ function StatusPill({ alert }: { alert: Alert }) {
 
   return (
     <span
-      className={`rounded-md border-2 border-black px-3 py-1 text-sm font-semibold ${URGENCY_STYLE[alert.urgency]}`}
+      className={`rounded-md border-2 border-black px-3 py-1 text-sm font-semibold ${urgencyStyle(alert.urgency)}`}
     >
       {alert.urgency}
     </span>
@@ -40,31 +37,29 @@ function AlertRow({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-lg">
-            Patient - <span className="font-semibold">{alert.patient_initials ?? "Unknown"}</span>
+            Patient -{" "}
+            <span className="font-semibold">
+              {alert.patient_initials ?? "Unknown"}
+            </span>
           </p>
           <p className="text-lg">
-            Doctor - <span className="font-semibold">{alert.covering_doctor ?? "Unassigned"}</span>
+            Doctor -{" "}
+            <span className="font-semibold">
+              {alert.covering_doctor ?? "Unassigned"}
+            </span>
           </p>
           <p className="mt-1 text-sm text-gray-700">
             Bed {alert.bed_number} &middot; sent {formatTime(alert.created_at)}
             {alert.resend_count > 0 && ` · resent ${alert.resend_count} time(s)`}
-            {alert.status === "acknowledged" &&
-              alert.acknowledged_at &&
+            {alert.acknowledged_at &&
               ` · acknowledged by ${alert.acknowledged_by ?? "a colleague"} at ${formatTime(alert.acknowledged_at)}`}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => onView(alert)}
-            className="rounded-md border-2 border-black bg-white px-6 py-2 font-semibold
-            hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2
-            focus:ring-black transition duration-300"
-          >
+          <Button variant="secondary" onClick={() => onView(alert)}>
             View Results
-          </button>
-
+          </Button>
           <StatusPill alert={alert} />
         </div>
       </div>
@@ -96,9 +91,9 @@ function AlertGroup({
 }
 
 function Alerts() {
-  const user = currentUser();
+  const user = useUser();
   const { alerts, error, acknowledge } = useAlerts(user);
-  const [viewing, setViewing] = useState<Alert | null>(null);
+  const [viewingId, setViewingId] = useState<number | null>(null);
 
   if (user === null) {
     return (
@@ -112,9 +107,7 @@ function Alerts() {
   }
 
   const waiting = alerts.filter((a) => a.status === "sent").length;
-  const open = viewing
-    ? (alerts.find((a) => a.id === viewing.id) ?? viewing)
-    : null;
+  const viewing = alerts.find((a) => a.id === viewingId) ?? null;
 
   return (
     <div className="p-4">
@@ -139,20 +132,20 @@ function Alerts() {
           <AlertGroup
             heading="Urgent"
             alerts={alerts.filter((a) => isUrgent(a.urgency))}
-            onView={setViewing}
+            onView={(alert) => setViewingId(alert.id)}
           />
           <AlertGroup
             heading="Routine"
             alerts={alerts.filter((a) => !isUrgent(a.urgency))}
-            onView={setViewing}
+            onView={(alert) => setViewingId(alert.id)}
           />
         </>
       )}
 
-      {open && (
+      {viewing && (
         <ResultDialog
-          alert={open}
-          onClose={() => setViewing(null)}
+          alert={viewing}
+          onClose={() => setViewingId(null)}
           onAcknowledge={acknowledge}
         />
       )}

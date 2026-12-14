@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
 import ResultDialog from "./ResultDialog";
-import { URGENCY_STYLE, currentUser, useAlerts } from "../../hooks/useAlerts";
-import type { Alert } from "../../hooks/useAlerts";
+import Button from "../../components/Button";
+import { urgencyStyle } from "../../format";
+import { useAlerts } from "../../hooks/useAlerts";
+import { useUser } from "../../hooks/useUser";
 
 function beep() {
   try {
@@ -23,10 +25,10 @@ function beep() {
 }
 
 function AlertToast() {
-  const user = currentUser();
+  const user = useUser();
   const { alerts, acknowledge } = useAlerts(user);
-  const [showing, setShowing] = useState<Alert[]>([]);
-  const [viewing, setViewing] = useState<Alert | null>(null);
+  const [showingIds, setShowingIds] = useState<number[]>([]);
+  const [viewingId, setViewingId] = useState<number | null>(null);
   const seen = useRef<Set<number>>(new Set());
 
   useEffect(() => {
@@ -36,27 +38,20 @@ function AlertToast() {
     alerts.forEach((a) => seen.current.add(a.id));
 
     if (fresh.length > 0) {
-      setShowing((current) => [...fresh, ...current]);
+      setShowingIds((current) => [...fresh.map((a) => a.id), ...current]);
       beep();
     }
   }, [alerts]);
 
-  useEffect(() => {
-    setShowing((current) =>
-      current.filter((toast) => {
-        const latest = alerts.find((a) => a.id === toast.id);
-        return latest === undefined || latest.status === "sent";
-      }),
-    );
-  }, [alerts]);
-
   function dismiss(alertId: number) {
-    setShowing((current) => current.filter((a) => a.id !== alertId));
+    setShowingIds((current) => current.filter((id) => id !== alertId));
   }
 
-  const open = viewing
-    ? (alerts.find((a) => a.id === viewing.id) ?? viewing)
-    : null;
+  const showing = alerts.filter(
+    (a) => a.status === "sent" && showingIds.includes(a.id),
+  );
+
+  const viewing = alerts.find((a) => a.id === viewingId) ?? null;
 
   return (
     <>
@@ -66,7 +61,7 @@ function AlertToast() {
             <div
               key={alert.id}
               role="alert"
-              className={`rounded-xl border-4 border-black p-4 shadow-lg shadow-gray-950 ${URGENCY_STYLE[alert.urgency]}`}
+              className={`rounded-xl border-4 border-black p-4 shadow-lg shadow-gray-950 ${urgencyStyle(alert.urgency)}`}
             >
               <div className="flex items-start justify-between">
                 <h2 className="text-xl font-bold">
@@ -84,27 +79,24 @@ function AlertToast() {
               </div>
 
               <p className="mt-1 font-semibold">
-                Patient {alert.patient_initials ?? "Unknown"} &middot; {alert.urgency}
+                Patient {alert.patient_initials ?? "Unknown"} &middot;{" "}
+                {alert.urgency}
               </p>
 
-              <button
-                type="button"
-                onClick={() => setViewing(alert)}
-                className="mt-4 rounded-md bg-black px-4 py-2 text-sm font-semibold text-white
-                hover:bg-gray-700 focus:bg-gray-700 focus:outline-none focus:ring-2
-                focus:ring-black transition duration-300"
-              >
-                View results
-              </button>
+              <div className="mt-4">
+                <Button size="small" onClick={() => setViewingId(alert.id)}>
+                  View results
+                </Button>
+              </div>
             </div>
           ))}
         </div>
       )}
 
-      {open && (
+      {viewing && (
         <ResultDialog
-          alert={open}
-          onClose={() => setViewing(null)}
+          alert={viewing}
+          onClose={() => setViewingId(null)}
           onAcknowledge={acknowledge}
         />
       )}

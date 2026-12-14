@@ -1,6 +1,7 @@
+import Button from "../../components/Button";
 import Dialog from "../../components/Dialog";
-import { URGENCY_STYLE, formatTime } from "../../hooks/useAlerts";
-import type { Alert } from "../../hooks/useAlerts";
+import { formatTime, urgencyStyle } from "../../format";
+import type { Alert } from "../../types";
 
 function parseValues(raw: string | null) {
   if (raw === null || raw.trim() === "") return [];
@@ -35,35 +36,25 @@ function ResultDialog({ alert, onClose, onAcknowledge }: ResultDialogProps) {
       onClose={onClose}
       footer={
         <>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md border border-black px-6 py-2 font-semibold
-            hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-black
-            transition duration-300"
-          >
+          <Button variant="quiet" onClick={onClose}>
             Close
-          </button>
+          </Button>
 
           {!acknowledged && (
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 onAcknowledge(alert.id);
                 onClose();
               }}
-              className="rounded-md bg-black px-6 py-2 font-semibold text-white
-              hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-black
-              focus:ring-offset-2 transition duration-300"
             >
               Acknowledge
-            </button>
+            </Button>
           )}
         </>
       }
     >
       <p
-        className={`mb-4 inline-block rounded-full border-2 border-black px-3 py-1 text-sm font-semibold ${URGENCY_STYLE[alert.urgency]}`}
+        className={`mb-4 inline-block rounded-full border-2 border-black px-3 py-1 text-sm font-semibold ${urgencyStyle(alert.urgency)}`}
       >
         {alert.urgency}
       </p>

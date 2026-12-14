@@ -69,15 +69,21 @@ def test_requester_who_is_also_covering_gets_one_alert(client, add_user, add_bed
     assert body["alerts_created"] == 1
 
 
-def test_result_nobody_covers_is_flagged_unrouted(client, add_user, add_bed):
+def test_unrouted_result_says_why_nobody_was_reached(client, add_user, add_bed):
     nurse = add_user("Nurse Asleep", role=Role.nurse, on_shift=False)
     add_bed(203, nurse=nurse)
+    add_bed(205, rota=False)
+    add_bed(206)
 
-    body = submit_result(client, 203).json()
+    off_shift = submit_result(client, 203).json()
+    no_rota = submit_result(client, 205).json()
+    empty_rota = submit_result(client, 206).json()
 
-    assert body["alerts_created"] == 0
-    assert body["unrouted"] is True
-    assert body["unrouted_reason"] == "No on-shift staff cover this bed"
+    assert off_shift["alerts_created"] == 0
+    assert off_shift["unrouted"] is True
+    assert off_shift["unrouted_reason"] == "All staff covering this bed are off shift"
+    assert no_rota["unrouted_reason"] == "No rota assignment for this bed"
+    assert empty_rota["unrouted_reason"] == "No staff are assigned to this bed"
 
 
 def test_routed_result_is_not_flagged_unrouted(client, add_user, add_bed):
