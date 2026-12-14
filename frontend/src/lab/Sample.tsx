@@ -13,9 +13,9 @@ type SampleRequest = {
 function Sample() {
   // TODO: Hardcoded examples fetch later
   const [samples, setSamples] = useState<SampleRequest[]>([
-    { id: 1, bedNumber: 11, patient: "SDray", test: "Blood test", doctor: "Dr Jawad", requestedAt: "2026-12-13T09:00", status: "Ready" },
-    { id: 2, bedNumber: 12, patient: "MJawad", test: "Urine test", doctor: "Dr Sam", requestedAt: "2026-12-13T10:30", status: "Testing" },
-    { id: 3, bedNumber: 13, patient: "Aloannou", test: "Allergy test", doctor: "Dr Arav", requestedAt: "2026-12-13T11:55", status: "Collected" },
+    { id: 1, bedNumber: 101, patient: "TC", test: "Blood test", doctor: "Dr. Harry", requestedAt: "2026-12-13T09:00", status: "Ready" },
+    { id: 2, bedNumber: 102, patient: "KD", test: "Urine test", doctor: "Dr. Susie", requestedAt: "2026-12-13T10:30", status: "Testing" },
+    { id: 3, bedNumber: 106, patient: "GF", test: "Allergy test", doctor: "Dr. G-Man", requestedAt: "2026-12-13T11:55", status: "Collected" },
   ]);
   const steps: SampleRequest["status"][] = ["Collected", "Testing", "Ready"];
 
@@ -59,16 +59,12 @@ function Sample() {
     }
 
     try {
-      const response = await fetch("https://localhost:8000/results", {
+      const response = await fetch("https://localhost:8000/lab-results", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          sampleId: selectedSample.id,
-          patientName: selectedSample.patient,
-          patientBed: selectedSample.bedNumber,
-          testName: selectedSample.test,
-          doctor: selectedSample.doctor,
-          priority: priority,
+          bed_number: selectedSample.bedNumber,
+          urgency: priority === "urgent" ? "highly-urgent" : "non-urgent",
           summary: summary,
           notes: notes,
         }),
@@ -76,13 +72,17 @@ function Sample() {
 
       if (response.ok) {
         const saved = await response.json();
-        const time = new Date(saved.timeSent).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         const sentId = selectedSample.id;
         setLeavingIds([...leavingIds, sentId]);
         setTimeout(() => {
           setSamples((current) => current.filter((sample) => sample.id !== sentId));
         }, 500);
-        showToast(`Results for ${selectedSample.patient} sent at ${time}`, "success");
+        showToast(
+          saved.unrouted
+            ? `Results sent, but nobody was alerted - ${saved.unrouted_reason}`
+            : `Results for ${selectedSample.patient} sent - ${saved.alerts_created} staff alerted`,
+          saved.unrouted ? "error" : "success"
+        );
         closePopup();
       } else {
         closePopup();
