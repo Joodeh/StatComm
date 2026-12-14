@@ -39,6 +39,7 @@ class Bed(Base):
     bed_number: Mapped[int] = mapped_column(unique=True)
     patient_initials: Mapped[str | None]
     patient_age: Mapped[int | None]
+    rota: Mapped["RotaAssignment | None"] = relationship(back_populates="bed")
 
 
 class RotaAssignment(Base):
@@ -48,7 +49,7 @@ class RotaAssignment(Base):
     bed_id: Mapped[int] = mapped_column(ForeignKey("beds.id"), unique=True)
     doctor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     nurse_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
-    bed: Mapped[Bed] = relationship()
+    bed: Mapped[Bed] = relationship(back_populates="rota")
     doctor: Mapped[User | None] = relationship(foreign_keys=[doctor_id])
     nurse: Mapped[User | None] = relationship(foreign_keys=[nurse_id])
 
@@ -115,7 +116,11 @@ class Alert(Base):
     )
     created_at: Mapped[datetime] = mapped_column(default=datetime.now)
     acknowledged_at: Mapped[datetime | None]
+    acknowledged_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     response_seconds: Mapped[int | None]
     resend_count: Mapped[int] = mapped_column(default=0)
     result: Mapped[LabResult] = relationship()
-    recipient: Mapped[User] = relationship()
+    recipient: Mapped[User] = relationship(foreign_keys=[recipient_id])
+    acknowledged_by: Mapped[User | None] = relationship(
+        foreign_keys=[acknowledged_by_id]
+    )

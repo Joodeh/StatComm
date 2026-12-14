@@ -159,9 +159,7 @@ def test_acknowledging_unknown_alert_is_rejected(client, db):
     assert response.json()["detail"] == "Alert not found"
 
 
-def test_lab_sees_one_recipient_acknowledge_but_not_the_other(
-    client, add_user, add_bed
-):
+def test_one_acknowledgement_clears_the_alert_for_everyone(client, add_user, add_bed):
     doctor = add_user("Dr Lab View")
     nurse = add_user("Nurse Lab View", role=Role.nurse)
     add_bed(404, doctor=doctor, nurse=nurse)
@@ -173,9 +171,31 @@ def test_lab_sees_one_recipient_acknowledge_but_not_the_other(
 
     acknowledge(client, alerts_for(client, doctor.id)[0]["id"], doctor.id)
 
+    nurse_alert = alerts_for(client, nurse.id)[0]
+    assert nurse_alert["status"] == "acknowledged"
+    assert nurse_alert["acknowledged_by"] == "Dr Lab View"
+    assert nurse_alert["response_seconds"] is not None
+
     after = client.get(f"/lab-results/{result_id}/alerts").json()
     assert after["acknowledged"] is True
-    assert sorted(a["status"] for a in after["alerts"]) == ["acknowledged", "sent"]
+    assert all(a["status"] == "acknowledged" for a in after["alerts"])
+
+
+def test_acknowledging_does_not_touch_another_patients_alert(
+    client, add_user, add_bed
+):
+    doctor = add_user("Dr Shared")
+    add_bed(405, doctor=doctor)
+    add_bed(406, doctor=doctor)
+    submit_result(client, 405)
+    submit_result(client, 406)
+
+    first = alerts_for(client, doctor.id)[0]
+    acknowledge(client, first["id"], doctor.id)
+
+    statuses = {a["bed_number"]: a["status"] for a in alerts_for(client, doctor.id)}
+    assert statuses[first["bed_number"]] == "acknowledged"
+    assert len(set(statuses.values())) == 2
 
 
 def test_lab_view_of_unknown_result_is_rejected(client, db):

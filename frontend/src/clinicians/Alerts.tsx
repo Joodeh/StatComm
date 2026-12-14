@@ -1,96 +1,110 @@
-import { URGENCY_STYLE, currentUser, useAlerts } from "../lib/alerts";
-import type { Alert } from "../lib/alerts";
+import { useState } from "react";
 
-function formatTime(value: string) {
-  return new Date(value).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+import ResultDialog from "./components/ResultDialog";
+import {
+  URGENCY_STYLE,
+  currentUser,
+  formatTime,
+  isUrgent,
+  useAlerts,
+} from "../hooks/useAlerts";
+import type { Alert } from "../hooks/useAlerts";
+
+function StatusPill({ alert }: { alert: Alert }) {
+  if (alert.status === "acknowledged") {
+    return (
+      <span className="rounded-md border-2 border-green-800 bg-green-200 px-3 py-1 text-sm font-semibold text-green-900">
+        Acknowledged
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className={`rounded-md border-2 border-black px-3 py-1 text-sm font-semibold ${URGENCY_STYLE[alert.urgency]}`}
+    >
+      {alert.urgency}
+    </span>
+  );
 }
 
-function AlertCard({
+function AlertRow({
   alert,
-  onAcknowledge,
+  onView,
 }: {
   alert: Alert;
-  onAcknowledge: (id: number) => void;
+  onView: (alert: Alert) => void;
 }) {
   return (
-    <div className="bg-gray-300 rounded-xl shadow-md">
-      <div className="bg-gray-700 text-white px-5 py-4 rounded-t-xl flex justify-between items-center">
-        <h2 className="text-2xl">Bed {alert.bed_number}</h2>
-        <span
-          className={`rounded-full border-2 px-3 py-1 text-sm text-black ${URGENCY_STYLE[alert.urgency]}`}
-        >
-          {alert.urgency}
-        </span>
-      </div>
-
-      <div className="p-5">
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <p className="text-sm text-gray-800">Patient</p>
-            <p className="font-semibold">{alert.patient_initials ?? "Unknown"}</p>
-          </div>
-
-          <div>
-            <p className="text-sm text-gray-800">Sent</p>
-            <p className="font-semibold">{formatTime(alert.created_at)}</p>
-          </div>
-
-          <div>
-            <p className="text-sm text-gray-800">Why you</p>
-            <p className="font-semibold">
-              {alert.reason === "covering"
-                ? "On rota for this bed"
-                : "You requested this test"}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-sm text-gray-800">Resent</p>
-            <p className="font-semibold">
-              {alert.resend_count > 0 ? `${alert.resend_count} time(s)` : "No"}
-            </p>
-          </div>
+    <li className="rounded-xl bg-gray-300 p-5 shadow-md">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-lg">
+            Patient - <span className="font-semibold">{alert.patient_initials ?? "Unknown"}</span>
+          </p>
+          <p className="text-lg">
+            Doctor - <span className="font-semibold">{alert.covering_doctor ?? "Unassigned"}</span>
+          </p>
+          <p className="mt-1 text-sm text-gray-700">
+            Bed {alert.bed_number} &middot; sent {formatTime(alert.created_at)}
+            {alert.resend_count > 0 && ` · resent ${alert.resend_count} time(s)`}
+            {alert.status === "acknowledged" &&
+              alert.acknowledged_at &&
+              ` · acknowledged by ${alert.acknowledged_by ?? "a colleague"} at ${formatTime(alert.acknowledged_at)}`}
+          </p>
         </div>
 
-        <div className="mt-4">
-          <p className="text-sm text-gray-800">Result</p>
-          <p className="font-semibold">{alert.summary ?? "See full result"}</p>
-        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => onView(alert)}
+            className="rounded-md border-2 border-black bg-white px-6 py-2 font-semibold
+            hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2
+            focus:ring-black transition duration-300"
+          >
+            View Results
+          </button>
 
-        <div className="mt-5 border-t pt-4">
-          {alert.status === "acknowledged" ? (
-            <p className="inline-block rounded-full border-2 bg-green-300 px-3 py-1">
-              Acknowledged in {alert.response_seconds}s
-            </p>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onAcknowledge(alert.id)}
-              className="rounded-md bg-black px-6 py-3 text-white font-semibold
-              hover:bg-gray-700 focus:ring-2 focus:ring-black focus:bg-gray-700
-              transition duration-300"
-            >
-              Acknowledge
-            </button>
-          )}
+          <StatusPill alert={alert} />
         </div>
       </div>
-    </div>
+    </li>
+  );
+}
+
+function AlertGroup({
+  heading,
+  alerts,
+  onView,
+}: {
+  heading: string;
+  alerts: Alert[];
+  onView: (alert: Alert) => void;
+}) {
+  if (alerts.length === 0) return null;
+
+  return (
+    <section className="mb-8">
+      <h2 className="mb-3 text-2xl font-semibold text-gray-800">{heading}</h2>
+      <ul className="flex flex-col gap-3">
+        {alerts.map((alert) => (
+          <AlertRow key={alert.id} alert={alert} onView={onView} />
+        ))}
+      </ul>
+    </section>
   );
 }
 
 function Alerts() {
   const user = currentUser();
   const { alerts, error, acknowledge } = useAlerts(user);
+  const [viewing, setViewing] = useState<Alert | null>(null);
 
   if (user === null) {
     return (
       <div className="p-4">
         <h1 className="text-4xl font-bold text-gray-800">Alerts</h1>
-        <p className="text-xl text-gray-800 mt-2">
+        <p className="mt-2 text-xl text-gray-800">
           Sign in to see the alerts for your patients.
         </p>
       </div>
@@ -98,12 +112,15 @@ function Alerts() {
   }
 
   const waiting = alerts.filter((a) => a.status === "sent").length;
+  const open = viewing
+    ? (alerts.find((a) => a.id === viewing.id) ?? viewing)
+    : null;
 
   return (
     <div className="p-4">
       <div className="mb-6">
         <h1 className="text-4xl font-bold text-gray-800">Alerts</h1>
-        <p className="text-xl text-gray-800 mt-2">
+        <p className="mt-2 text-xl text-gray-800">
           Critical results for patients {user.name} is covering.
           {waiting > 0 && ` ${waiting} awaiting acknowledgement.`}
         </p>
@@ -118,11 +135,26 @@ function Alerts() {
       {alerts.length === 0 ? (
         <p className="text-2xl">No alerts right now.</p>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {alerts.map((alert) => (
-            <AlertCard key={alert.id} alert={alert} onAcknowledge={acknowledge} />
-          ))}
-        </div>
+        <>
+          <AlertGroup
+            heading="Urgent"
+            alerts={alerts.filter((a) => isUrgent(a.urgency))}
+            onView={setViewing}
+          />
+          <AlertGroup
+            heading="Routine"
+            alerts={alerts.filter((a) => !isUrgent(a.urgency))}
+            onView={setViewing}
+          />
+        </>
+      )}
+
+      {open && (
+        <ResultDialog
+          alert={open}
+          onClose={() => setViewing(null)}
+          onAcknowledge={acknowledge}
+        />
       )}
     </div>
   );

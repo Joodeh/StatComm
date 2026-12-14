@@ -36,17 +36,25 @@ class StaffIn(BaseModel):
 
 
 def alert_to_dict(alert):
+    rota = alert.result.bed.rota
+
     return {
         "id": alert.id,
         "result_id": alert.result_id,
         "bed_number": alert.result.bed.bed_number,
         "patient_initials": alert.result.bed.patient_initials,
+        "covering_doctor": rota.doctor.name if rota and rota.doctor else None,
         "urgency": alert.result.urgency.value,
         "summary": alert.result.summary,
+        "result_values": alert.result.result_values,
+        "notes": alert.result.notes,
         "reason": alert.reason.value,
         "status": alert.status.value,
         "created_at": alert.created_at,
         "acknowledged_at": alert.acknowledged_at,
+        "acknowledged_by": (
+            alert.acknowledged_by.name if alert.acknowledged_by else None
+        ),
         "response_seconds": alert.response_seconds,
         "resend_count": alert.resend_count,
     }
@@ -190,11 +198,25 @@ def acknowledge_alert(
         raise HTTPException(status_code=403, detail="Not your alert")
 
     if alert.status is AlertStatus.sent:
-        alert.status = AlertStatus.acknowledged
-        alert.acknowledged_at = datetime.now()
-        alert.response_seconds = int(
-            (alert.acknowledged_at - alert.created_at).total_seconds()
+        acknowledged_at = datetime.now()
+
+        waiting = (
+            db.query(Alert)
+            .filter(
+                Alert.result_id == alert.result_id,
+                Alert.status == AlertStatus.sent,
+            )
+            .all()
         )
+
+        for pending in waiting:
+            pending.status = AlertStatus.acknowledged
+            pending.acknowledged_at = acknowledged_at
+            pending.acknowledged_by_id = payload.staff_id
+            pending.response_seconds = int(
+                (acknowledged_at - pending.created_at).total_seconds()
+            )
+
         db.commit()
         db.refresh(alert)
 
