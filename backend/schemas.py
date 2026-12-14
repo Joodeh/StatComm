@@ -21,6 +21,7 @@ class StaffIn(BaseModel):
 class LoginIn(BaseModel):
     email: str
     password: str
+    role: str
 
 
 class UserOut(BaseModel):

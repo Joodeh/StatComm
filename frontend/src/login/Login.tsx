@@ -14,12 +14,12 @@ const HOME_PAGE: Record<string, string> = {
 };
 
 function Login() {
-  const [role, setRole] = useState("Doctor");
+  const [role, setRole] = useState("doctor");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const OPTIONS = ["Doctor", "Nurse", "Lab Staff", "Admin"];
+  const OPTIONS = ["doctor", "nurse", "lab", "admin"];
 
   const navigate = useNavigate();
 
@@ -30,11 +30,11 @@ function Login() {
       const response = await fetch(`${API}/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, role }),
       });
 
       if (response.status === 401) {
-        setError("Incorrect email or password.");
+        setError("Incorrect Email/Password/Role.");
         return;
       }
 
@@ -124,7 +124,7 @@ function Login() {
                   
                   `}
                 >
-                  {option}
+                  {option.charAt(0).toUpperCase()+option.slice(1)}
                 </button>
               ))}
             </div>

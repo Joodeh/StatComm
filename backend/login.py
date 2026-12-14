@@ -16,4 +16,6 @@ def login(payload: LoginIn, db: Session = Depends(get_db)):
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
+    if user.role.value != payload.role: 
+        raise HTTPException(status_code=401, detail="Invalid role")
     return user
