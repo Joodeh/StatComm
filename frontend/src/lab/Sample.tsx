@@ -79,7 +79,7 @@ function Sample() {
         }, 500);
         showToast(
           saved.unrouted
-            ? `Results sent, but nobody was alerted - ${saved.unrouted_reason}`
+            ? `Results sent, but nobody on shift was alerted - ${saved.unrouted_reason}`
             : `Results for ${selectedSample.patient} sent - ${saved.alerts_created} staff alerted`,
           saved.unrouted ? "error" : "success"
         );

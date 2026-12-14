@@ -58,6 +58,17 @@ def test_requester_is_alerted_even_with_no_rota_and_off_shift(
 
     assert body["alerts_created"] == 1
     assert body["recipients"][0]["reason"] == "requester"
+    assert body["unrouted"] is True
+    assert body["unrouted_reason"] == "Only off-shift staff were alerted"
+
+
+def test_on_shift_requester_counts_as_routed(client, add_user, add_bed):
+    requester = add_user("Dr Dayshift")
+    add_bed(207, rota=False)
+
+    body = submit_result(client, 207, requested_by_id=requester.id).json()
+
+    assert body["unrouted"] is False
 
 
 def test_requester_who_is_also_covering_gets_one_alert(client, add_user, add_bed):

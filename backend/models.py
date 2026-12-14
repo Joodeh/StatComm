@@ -105,12 +105,15 @@ class LabResult(Base):
 
     @property
     def unrouted(self):
-        return len(self.alerts) == 0
+        return not any(alert.recipient.on_shift for alert in self.alerts)
 
     @property
     def unrouted_reason(self):
-        if self.alerts:
+        if not self.unrouted:
             return None
+
+        if self.alerts:
+            return "Only off-shift staff were alerted"
 
         rota = self.bed.rota
         if rota is None:
