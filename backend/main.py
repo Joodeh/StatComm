@@ -13,6 +13,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from database import Base, engine
+import models
+
+Base.metadata.create_all(engine)
+
+from alerts import router as alerts_router
+from lab_results import router as lab_results_router
+from login import router as login_router
+
+app.include_router(alerts_router)
+app.include_router(lab_results_router)
+app.include_router(login_router)
+
 @app.get("/")
 def index():
     return {"HI THIS IS A TEST THINGY"}
