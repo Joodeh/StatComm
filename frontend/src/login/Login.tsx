@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 
-const API = "http://localhost:8000";
+import { API } from "../lib/alerts";
 
 const HOME_PAGE: Record<string, string> = {
   doctor: "/clinicians/ward",
