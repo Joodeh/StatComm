@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
-from models import AlertReason, AlertStatus, Priority, Role
+from models import AlertReason, AlertStatus, Priority, Role, SampleStatus
 
 
 class ResultIn(BaseModel):
@@ -93,3 +93,20 @@ class ResultAlertsOut(BaseModel):
     unrouted_reason: str | None
     acknowledged: bool
     alerts: list[AlertOut]
+
+
+class SampleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    bed_number: int
+    patient_initials: str | None
+    test_name: str
+    doctor: str | None
+    requested_by_id: int | None
+    requested_at: datetime
+    status: SampleStatus
+
+
+class SampleCompleteIn(BaseModel):
+    result_id: int
