@@ -19,6 +19,10 @@ class Priority(enum.Enum):
     medium_urgent = "medium-urgent"
     highly_urgent = "highly-urgent"
 
+class SampleStatus(enum.Enum):
+    collected = "Collected"
+    testing = "Testing"
+    ready = "Ready"
 
 class User(Base):
     __tablename__ = "users"
@@ -185,3 +189,31 @@ class Alert(Base):
     @property
     def acknowledged_by(self):
         return self.acknowledger.name if self.acknowledger else None
+
+class SampleRequest(Base):
+    __tablename__ = "sample_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bed_id: Mapped[int] = mapped_column(ForeignKey("beds.id"))
+    requested_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    test_name: Mapped[str]
+    status: Mapped[SampleStatus] = mapped_column(
+        Enum(SampleStatus), default=SampleStatus.collected
+    )
+    requested_at: Mapped[datetime] = mapped_column(default=datetime.now)
+    result_id: Mapped[int | None] = mapped_column(ForeignKey("lab_results.id"))
+
+    bed: Mapped[Bed] = relationship()
+    requested_by: Mapped[User | None] = relationship()
+
+    @property
+    def bed_number(self):
+        return self.bed.bed_number
+
+    @property
+    def patient_initials(self):
+        return self.bed.patient_initials
+
+    @property
+    def doctor(self):
+        return self.requested_by.name if self.requested_by else None
