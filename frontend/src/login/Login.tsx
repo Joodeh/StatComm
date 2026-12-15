@@ -4,31 +4,47 @@ import { Link, useNavigate } from "react-router";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 
+import { API } from "../api";
+
+const HOME_PAGE: Record<string, string> = {
+  doctor: "/clinicians/ward",
+  nurse: "/clinicians/ward",
+  lab: "/lab/samples",
+  admin: "/admin",
+};
+
 function Login() {
-  const [role, setRole] = useState("Doctor");
+  const [role, setRole] = useState("doctor");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
 
-  const OPTIONS = ["Doctor", "Nurse", "Lab Staff", "Admin"];
+  const OPTIONS = ["doctor", "nurse", "lab", "admin"];
 
   const navigate = useNavigate();
-  function handleSubmit() {
-    switch (role) {
-      case "Doctor":
-        navigate("/clinicians/ward");
-        break;
 
-      case "Nurse":
-        navigate("/clinicians/ward");
-        break;
+  async function handleSubmit() {
+    setError("");
 
-      case "Lab Staff":
-        navigate("/lab/samples");
-        break;
+    try {
+      const response = await fetch(`${API}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, role }),
+      });
 
-      case "Admin":
-        navigate("/admin");
-        break;
+      if (response.status === 401) {
+        setError("Incorrect Email/Password/Role.");
+        return;
+      }
+
+      if (!response.ok) throw new Error("Login failed");
+
+      const user = await response.json();
+      localStorage.setItem("user", JSON.stringify(user));
+      navigate(HOME_PAGE[user.role]);
+    } catch {
+      setError("Cannot reach the server. Is the backend running?");
     }
   }
   return (
@@ -60,6 +76,12 @@ function Login() {
           >
             Sign In
           </h1>
+
+          {error && (
+            <p className="max-w-2xl mx-auto mb-6 rounded-md border-2 border-red-700 bg-red-200 p-4 text-center text-red-900">
+              {error}
+            </p>
+          )}
 
           <form
             onSubmit={(e) => {
@@ -102,7 +124,7 @@ function Login() {
                   
                   `}
                 >
-                  {option}
+                  {option.charAt(0).toUpperCase()+option.slice(1)}
                 </button>
               ))}
             </div>

@@ -1,21 +1,26 @@
 import { BedItem } from "./components/BedItem";
 import BedCard from "./components/BedCard";
+import EditBed from "./components/EditBed";
 import { useState } from "react";
 
 function Ward() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [savedMessage, setSavedMessage] = useState("");
 
   // TODO: currently beds are hardcoded entries if we have time we can fetch and display using fastAPI
   // TODO: Rota Management and viewing individual beds and staff associated with them
-  const beds = [
-    new BedItem(1, 101, "TC", 65, "Dr. Harry", "Kim Kitsuragi", "Stable"),
-    new BedItem(2, 102, "KD", 72, "Dr. Susie", "Ralsei", "Urgent"),
-    new BedItem(3, 103, "MO", 58, "Dr. Theo", "Madeline", "Results Pending"),
-    new BedItem(4, 104, "SZ", 35, "Dr. Raiden", "Liu Kang", "Results Pending"),
-    new BedItem(5, 105, "PP", 25, "Dr. Mario", "Luigi", "Results Pending"),
-    new BedItem(6, 106, "GF", 28, "Dr. G-Man", "Chell", "Acknowledged"),
-  ];
+  const [beds, setBeds] = useState([
+    new BedItem(1, 101, "TC", 65, ["Dr. Harry"], ["Kim Kitsuragi"], "Stable"),
+    new BedItem(2, 102, "KD", 72, ["Dr. Susie"], ["Ralsei"], "Urgent"),
+    new BedItem(3, 103, "MO", 58, ["Dr. Theo"], ["Madeline"], "Results Pending"),
+    new BedItem(4, 104, "SZ", 35, ["Dr. Raiden"], ["Liu Kang"], "Results Pending"),
+    new BedItem(5, 105, "PP", 25, ["Dr. Mario"], ["Luigi"], "Results Pending"),
+    new BedItem(6, 106, "GF", 28, ["Dr. G-Man"], ["Chell"], "Acknowledged"),
+  ]);
+
+  const editingBed = beds.find((bed) => bed.id === editingId);
 
   // Filter rules for search bar and drop down select
   const filteredBeds = beds.filter((bed) => {
@@ -24,8 +29,8 @@ function Ward() {
       // numbers turned to strings
       bed.bedNumber.toString().includes(search.toLowerCase()) ||
       bed.patient.toLowerCase().includes(search.toLowerCase()) ||
-      bed.doctor.toLowerCase().includes(search.toLowerCase()) ||
-      bed.nurse.toLowerCase().includes(search.toLowerCase());
+      bed.doctors.join(" ").toLowerCase().includes(search.toLowerCase()) ||
+      bed.nurses.join(" ").toLowerCase().includes(search.toLowerCase());
 
     const StatusMatch = statusFilter === "All" || statusFilter === bed.status;
 
@@ -76,16 +81,39 @@ function Ward() {
           <option value="Results Pending">Results Pending</option>
         </select>
 
+        {savedMessage && (
+          <p
+            role="status"
+            className="mb-6 max-w-md rounded-lg border-2 bg-green-300 px-4 py-3 font-semibold"
+          >
+            {savedMessage}
+          </p>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredBeds.length === 0 ? (
             <p className="text-2xl">
               No results found based on your seach filters!
             </p>
-          ) : (
-            filteredBeds.map((bed) => <BedCard key={bed.id} {...bed} />)
+          ) : 
+            filteredBeds.map((bed) => ( <BedCard key={bed.id} {...bed} onEdit={() => setEditingId(bed.id)} />)
           )}
         </div>
-      </div>
+
+        {/* Edit window for the selected bed */}
+        {editingBed && (
+          <EditBed
+            bed={editingBed}
+            onSave={(updatedBed) => {
+              setBeds(beds.map((bed) => (bed.id === updatedBed.id ? updatedBed : bed)));
+              setSavedMessage(`Bed ${updatedBed.bedNumber} updated`);
+              setTimeout(() => setSavedMessage(""), 4000);
+              setEditingId(null);
+            }}
+            onClose={() => setEditingId(null)}
+          />
+        )}
+     </div>
     </>
   );
 }
