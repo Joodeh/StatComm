@@ -26,7 +26,7 @@ def make_user(db, name, role, on_shift=True):
         email=make_email(name),
         password_hash=hash_password("password123"),
         role=role,
-        contact=f"ext {fake.random_int(1000, 9999)}",
+        contact=fake.numerify("+44 ## #### ####"),
         on_shift=on_shift,
     )
     db.add(user)
