@@ -17,6 +17,15 @@ class ResultIn(BaseModel):
 class StaffIn(BaseModel):
     staff_id: int
 
+class StaffOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    email: str
+    contact: str
+    role: Role
+    on_shift: bool
 
 class LoginIn(BaseModel):
     email: str
