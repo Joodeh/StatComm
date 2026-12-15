@@ -4,38 +4,61 @@ import { Link, useNavigate } from "react-router";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 
+import { API } from "../api";
+
+const HOME_PAGE: Record<string, string> = {
+  doctor: "/clinicians/ward",
+  nurse: "/clinicians/ward",
+  lab: "/lab/samples",
+  admin: "/admin",
+};
+
 type LoginProps = {
   onLogin: (role: string) => void;
 };
 
 function Login({ onLogin }: LoginProps) {
-  const [role, setRole] = useState("Doctor");
+  const [role, setRole] = useState("doctor");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
 
-  const OPTIONS = ["Doctor", "Nurse", "Lab Staff", "Admin"];
+  const OPTIONS = ["doctor", "nurse", "lab", "admin"];
 
   const navigate = useNavigate();
 
-  function handleSubmit() {
-    onLogin(role);
+  async function handleSubmit() {
+    setError("");
 
-    switch (role) {
-      case "Doctor":
-        navigate("/clinicians/ward");
-        break;
+    try {
+      const response = await fetch(`${API}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, role }),
+      });
 
-      case "Nurse":
-        navigate("/clinicians/ward");
-        break;
+      if (response.status === 401) {
+        setError("Incorrect Email/Password/Role.");
+        return;
+      }
 
-      case "Lab Staff":
-        navigate("/lab/samples");
-        break;
+      if (!response.ok) throw new Error("Login failed");
+  
 
-      case "Admin":
-        navigate("/admin");
-        break;
+      const user = await response.json();
+      const homePage = HOME_PAGE[user.role];
+
+      if (!homePage) {
+        setError("Invalid user role.");
+        return;
+      }
+    
+      localStorage.setItem("user", JSON.stringify(user));
+      onLogin(user.role);
+      navigate(homePage);
+    
+    } catch {
+      setError("Cannot reach the server. Is the backend running?");
     }
   }
 
@@ -48,6 +71,12 @@ function Login({ onLogin }: LoginProps) {
           <h1 className="text-3xl md:text-4xl lg:text-5xl font-semibold text-center mb-10">
             Sign In
           </h1>
+
+          {error && (
+            <p className="max-w-2xl mx-auto mb-6 rounded-md border-2 border-red-700 bg-red-200 p-4 text-center text-red-900">
+              {error}
+            </p>
+          )}
 
           <form
             onSubmit={(e) => {
@@ -78,7 +107,7 @@ function Login({ onLogin }: LoginProps) {
                     }
                   `}
                 >
-                  {option}
+                  {option.charAt(0).toUpperCase()+option.slice(1)}
                 </button>
               ))}
             </div>
