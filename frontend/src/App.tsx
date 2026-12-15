@@ -29,7 +29,6 @@ function App() {
     return user ? JSON.parse(user).role : null;
   });
 
-  // Add this function here
   const handleLogout = () => {
     localStorage.removeItem("user");
     setRole(null);
@@ -46,7 +45,7 @@ function App() {
       <Route
         element={
           <ProtectedRoute role={role} allowedRoles={["doctor", "nurse"]}>
-            <MedicalDashboard />
+            <MedicalDashboard onLogout={handleLogout} />
           </ProtectedRoute>
         }
       >
@@ -59,7 +58,7 @@ function App() {
       <Route
         element={
           <ProtectedRoute role={role} allowedRoles={["lab"]}>
-            <LabDashboard />
+            <LabDashboard onLogout={handleLogout} />
           </ProtectedRoute>
         }
       >
