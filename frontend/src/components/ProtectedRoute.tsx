@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Navigate } from "react-router";
 
 type ProtectedRouteProps = {
   role: string | null;
@@ -12,11 +13,27 @@ function ProtectedRoute({
   children,
 }: ProtectedRouteProps) {
   if (!role) {
-    return <h1>Access Denied - Please log in</h1>;
+    return <Navigate to="/" replace />;
   }
 
   if (!allowedRoles.includes(role)) {
-    return <h1>Access Denied - You do not have permission to view this page.</h1>;
+    let homePage = "/";
+
+    if (role === "doctor" || role === "nurse") {
+      homePage = "/clinicians/ward";
+    } else if (role === "lab") {
+      homePage = "/lab/samples";
+    } else if (role === "admin") {
+      homePage = "/admin";
+    }
+
+    return (
+      <Navigate
+        to={homePage}
+        replace
+        state={{ accessDenied: true }}
+      />
+    );
   }
 
   return <>{children}</>;
