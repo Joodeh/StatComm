@@ -24,7 +24,10 @@ import AdminDashboard from "./admin/AdminDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
-  const [role, setRole] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(() => {
+  const user = localStorage.getItem("user");
+  return user ? JSON.parse(user).role : null;
+});
 
   return (
     <Routes>
