@@ -173,13 +173,14 @@ function Staff() {
             {/* Card Header */}
             <div className="bg-gray-700 text-white px-5 py-4 rounded-t-xl">
               <h2 className="text-xl font-semibold">{member.name}</h2>
-              <p className="text-sm text-gray-300">{member.role}</p>
+              <p className="text-sm text-gray-300">Role: {member.role.charAt(0).toUpperCase() + member.role.slice(1)}</p>
             </div>
 
             {/* Card Details */}
-            <div className="p-5 space-y-4">
+            <div className="p-5 space-y-4 text-sm">
               {/* Shift Status */}
               <div className="flex items-center gap-3">
+                <p>Status: </p>
                 <p
                   className={`h-3 w-3 rounded-full ${
                     member.on_shift ? "bg-green-700" : "bg-gray-900"
