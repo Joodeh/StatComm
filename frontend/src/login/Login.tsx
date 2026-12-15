@@ -38,12 +38,19 @@ function Login({ onLogin }: LoginProps) {
       });
 
       if (response.status === 401) {
-        setError("Incorrect Email/Password/Role.");
+        setError("Incorrect email, password or role.");
         return;
       }
 
-      if (!response.ok) throw new Error("Login failed");
-  
+      if (response.status === 422) {
+        setError("Please check the information you entered.");
+        return;
+      }
+
+      if (!response.ok) {
+        setError("Something went wrong. Please try again.");
+        return;
+      }
 
       const user = await response.json();
       const homePage = HOME_PAGE[user.role];
@@ -52,13 +59,13 @@ function Login({ onLogin }: LoginProps) {
         setError("Invalid user role.");
         return;
       }
-    
+
       localStorage.setItem("user", JSON.stringify(user));
       onLogin(user.role);
       navigate(homePage);
-    
+
     } catch {
-      setError("Cannot reach the server. Is the backend running?");
+      setError("Cannot reach the server. Please check your connection.");
     }
   }
 
