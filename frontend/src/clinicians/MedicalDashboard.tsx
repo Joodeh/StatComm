@@ -17,18 +17,18 @@ function MedicalDashboard({ onLogout }: { onLogout: () => void }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [showAccessDenied, setShowAccessDenied] = useState(false);
+  const [showAccessDenied, setShowAccessDenied] = useState(
+  () => Boolean(location.state?.accessDenied)
+);
 
-  useEffect(() => {
-    if (location.state?.accessDenied) {
-      setShowAccessDenied(true);
-
-      navigate(location.pathname, {
-        replace: true,
-        state: null,
-      });
-    }
-  }, [location, navigate]);
+useEffect(() => {
+  if (location.state?.accessDenied) {
+    navigate(location.pathname, {
+      replace: true,
+      state: null,
+    });
+  }
+}, [location, navigate]);
 
   return (
     <div className="min-h-screen w-full">
