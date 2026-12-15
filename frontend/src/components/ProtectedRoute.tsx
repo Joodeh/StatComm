@@ -16,7 +16,7 @@ function ProtectedRoute({
   }
 
   if (!allowedRoles.includes(role)) {
-    return <h1>403 - Access Denied</h1>;
+    return <h1>Access Denied - You do not have permission to view this page.</h1>;
   }
 
   return <>{children}</>;
