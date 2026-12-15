@@ -1,28 +1,20 @@
-
-import os
 import base64
-from dotenv import dotenv_values
-from aes_service import encrypt_text, decrypt_text
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+import os
+
+import pytest
 from cryptography.exceptions import InvalidTag
 
-# Encrypt a message using the original AES key
-message = "Hello AES security test"
-encrypted = encrypt_text(message)
+from aes_service import encrypt_text, decrypt_text
 
-# Generate a different, random AES-256 key
-wrong_key = AESGCM(os.urandom(32))
 
-# Extract the nonce and encrypted data
-combined = base64.b64decode(encrypted)
-nonce = combined[:12]
-ciphertext = combined[12:]
+def test_wrong_encryption_key(monkeypatch):
+    encrypted = encrypt_text("AES security test")
 
-# Attempt decryption using the wrong key
-try:
-    wrong_key.decrypt(nonce, ciphertext, None)
-    print("Wrong key rejected: False")
+    wrong_key = base64.b64encode(
+        os.urandom(32)
+    ).decode("ascii")
 
-except InvalidTag:
-    print("Decryption rejected: InvalidTag")
-    print("Wrong key rejected: True")
+    monkeypatch.setenv("AES_KEY", wrong_key)
+
+    with pytest.raises(InvalidTag):
+        decrypt_text(encrypted)

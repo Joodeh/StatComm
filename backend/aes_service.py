@@ -38,10 +38,11 @@ def get_aes_cipher() -> AESGCM:
         )
 
     # Convert the key from Base64 text back into its original binary form.
-    key = base64.b64decode(encoded_key)
+    key = base64.b64decode(encoded_key, validate=True)
 
-    # Create and return the AES-GCM cipher using that key.
-    # AESGCM will check that the key has a supported length.
+    if len(key) != 32:
+        raise ValueError("AES_KEY must be exactly 256 bits")
+
     return AESGCM(key)
 
 

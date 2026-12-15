@@ -1,24 +1,20 @@
+import base64
 
-from aes_service import encrypt_text, decrypt_text
+import pytest
 from cryptography.exceptions import InvalidTag
 
-message = "Hello AES security test"
+from aes_service import encrypt_text, decrypt_text
 
-# Encrypt the original message
-encrypted = encrypt_text(message)
 
-# Modify the encrypted data
-replacement = "AAAA" if encrypted[-4:] != "AAAA" else "BBBB"
-tampered = encrypted[:-4] + replacement
+def test_tampered_ciphertext():
+    encrypted = encrypt_text("AES security test")
 
-print("Original encrypted data:", encrypted)
-print("Modified encrypted data:", tampered)
+    combined = bytearray(base64.b64decode(encrypted))
 
-# Attempt to decrypt the modified data
-try:
-    decrypt_text(tampered)
-    print("Tampering detected: False")
+    # Modify one byte of the encrypted data.
+    combined[-1] ^= 1
 
-except InvalidTag:
-    print("Decryption rejected: InvalidTag")
-    print("Tampering detected: True")
+    tampered = base64.b64encode(combined).decode("ascii")
+
+    with pytest.raises(InvalidTag):
+        decrypt_text(tampered)
