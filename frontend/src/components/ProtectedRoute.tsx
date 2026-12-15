@@ -11,7 +11,6 @@ function ProtectedRoute({
   allowedRoles,
   children,
 }: ProtectedRouteProps) {
-
   if (!role) {
     return <h1>Access Denied - Please log in</h1>;
   }
