@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { EmailIcon, PhoneIcon, RefreshIcon } from "../components/Icons";
+import { useState, useEffect } from "react";
+import { EmailIcon, PhoneIcon } from "../components/Icons";
+import { API } from "../api";
 
 type StaffMember = {
   id: number;
@@ -13,58 +14,26 @@ type StaffMember = {
 function Staff() {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("All Roles");
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [error, setError] = useState("");
 
-  // Temporary hardcoded staff data
-  const staff: StaffMember[] = [
-    {
-      id: 1,
-      name: "Dr. Harry",
-      role: "doctor",
-      contact: "07123456789",
-      email: "harry@statcomm.test",
-      on_shift: true,
-    },
-    {
-      id: 2,
-      name: "Kim Kitsuragi",
-      role: "nurse",
-      contact: "07234567890",
-      email: "kim@statcomm.test",
-      on_shift: true,
-    },
-    {
-      id: 5,
-      name: "Dr. Theo",
-      role: "doctor",
-      contact: "07567890123",
-      email: "theo@statcomm.test",
-      on_shift: true,
-    },
-    {
-      id: 6,
-      name: "Madeline",
-      role: "nurse",
-      contact: "07678901234",
-      email: "madeline@statcomm.test",
-      on_shift: false,
-    },
-    {
-      id: 7,
-      name: "Admin",
-      role: "admin",
-      contact: "07638361664",
-      email: "admin@statcomm.test",
-      on_shift: true,
-    },
-    {
-      id: 8,
-      name: "Lab Technician",
-      role: "lab",
-      contact: "07638971214",
-      email: "lab.technician@statcomm.test",
-      on_shift: true,
-    },
-  ];
+  useEffect(() => {
+    async function fetchStaff() {
+      try {
+        const response = await fetch(`${API}/staff`);
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch staff");
+        }
+
+        const data = await response.json();
+        setStaff(data);
+      } catch {
+        setError("Cannot reach the server. Is the backend running?");
+      }
+    }
+    fetchStaff();
+  }, []);
 
   // Search and role filtering
   const filteredStaff = staff.filter((member) => {
@@ -78,12 +47,6 @@ function Staff() {
     return matchesSearch && matchesRole;
   });
 
-  // will refetch once i integrate api
-  function refreshStaff() {
-    setSearch("");
-    setRoleFilter("All Roles");
-  }
-
   return (
     <div className="p-4">
       <div className="mb-6">
@@ -92,6 +55,13 @@ function Staff() {
           View staff information and availability.
         </p>
       </div>
+
+      {/* Error Message */}
+      {error && (
+        <p className="mb-6 rounded-md border-2 border-red-700 bg-red-200 p-4 text-center text-red-900">
+          {error}
+        </p>
+      )}
 
       {/* Search Bar */}
       <div className="mb-6">
@@ -127,26 +97,6 @@ function Staff() {
         <option value="lab">Lab</option>
         <option value="admin">Admin</option>
       </select>
-
-      {/* Refresh Button */}
-      <div className="mb-6">
-        <button
-          type="button"
-          onClick={refreshStaff}
-          className="
-            rounded-md
-            bg-black
-            px-8 py-3
-            text-white
-            font-semibold
-            hover:bg-gray-700
-            focus:ring-2 focus:ring-black focus:bg-gray-700
-            transition
-          "
-        >
-          <RefreshIcon />
-        </button>
-      </div>
 
       {/* Staff Table */}
       <div className="hidden md:block overflow-x-auto">
