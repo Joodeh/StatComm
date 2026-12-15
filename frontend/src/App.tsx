@@ -6,13 +6,13 @@ import Login from "./login/Login";
 import ResetPassword from "./login/ResetPassword";
 import ForgotPassword from "./login/ForgotPassword";
 
-// Doctor/Nurse imports (Staff page shared by lab)
+// Doctor/Nurse imports
 import MedicalDashboard from "./clinicians/MedicalDashboard";
 import Ward from "./clinicians/Ward";
 import Alerts from "./clinicians/Alerts";
 import Staff from "./clinicians/Staff";
 
-// Lab imports (Staff is shared by clinicians and lab dashboards)
+// Lab imports
 import LabDashboard from "./lab/LabDashboard";
 import Results from "./lab/Results";
 import Sample from "./lab/Sample";
@@ -36,7 +36,7 @@ function App() {
       {/* Doctor and Nurse Dashboard */}
       <Route
         element={
-          <ProtectedRoute role={role} allowedRoles={["Doctor", "Nurse"]}>
+          <ProtectedRoute role={role} allowedRoles={["doctor", "nurse"]}>
             <MedicalDashboard />
           </ProtectedRoute>
         }
@@ -49,7 +49,7 @@ function App() {
       {/* Lab Dashboard */}
       <Route
         element={
-          <ProtectedRoute role={role} allowedRoles={["Lab Staff"]}>
+          <ProtectedRoute role={role} allowedRoles={["lab"]}>
             <LabDashboard />
           </ProtectedRoute>
         }
@@ -63,7 +63,7 @@ function App() {
       <Route
         path="/admin"
         element={
-          <ProtectedRoute role={role} allowedRoles={["Admin"]}>
+          <ProtectedRoute role={role} allowedRoles={["admin"]}>
             <AdminDashboard />
           </ProtectedRoute>
         }
