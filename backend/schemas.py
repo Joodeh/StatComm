@@ -66,12 +66,16 @@ class ResultOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     result_id: int
+    sample_id: int | None = None
     bed_number: int
     patient_initials: str | None
     patient_age: int | None
     urgency: Priority
     summary: str | None
+    notes: str | None = None
+    requested_at: datetime | None = None
     created_at: datetime
+    acknowledged_at: datetime | None = None
     covering_doctor: str | None
     covering_nurse: str | None
     alerts_sent: int
@@ -125,6 +129,11 @@ class SampleIn(BaseModel):
     test_name: str
     requested_by_id: int | None = None
 
+class ArchiveOut(BaseModel):
+    result_id: int
+    archived: bool
+    archived_at: datetime
+      
 class ForgotPasswordIn(BaseModel):
     email: str
 
