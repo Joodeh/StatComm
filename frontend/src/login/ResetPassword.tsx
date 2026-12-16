@@ -1,15 +1,43 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useLocation } from "react-router";
+import { API } from "../api";
 
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 
 function ResetPassword() {
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const navigate = useNavigate();
+  // retrieval from forgotpassowrd.tsx
+  const location = useLocation();
+  const email = location.state?.email;
 
-  function handleSubmit() {
-    navigate("/");
+  async function handleSubmit() {
+    setError("");
+
+    try {
+      const response = await fetch(`${API}/reset-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      if (!response.ok) {
+        setError("Something went wrong. Please try again.");
+        return;
+      }
+
+      // passes over success message to Login.tsx
+      navigate("/", {
+        state: { message: "Password successfully updated. Please log in." },
+      });
+
+    } catch {
+      setError("Unable to connect to the server. Please try again later.");
+    }
   }
 
   return (
@@ -41,6 +69,13 @@ function ResetPassword() {
           >
             Reset Password
           </h1>
+
+          {/* Error Message */}
+          {error && (
+            <p className="mb-6 rounded-md border-2 border-red-700 bg-red-200 p-4 text-center text-red-900">
+              {error}
+            </p>
+          )}
 
           {/*Form Input*/}
           <form
