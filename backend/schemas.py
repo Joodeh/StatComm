@@ -1,7 +1,5 @@
 from datetime import datetime
-
 from pydantic import BaseModel, ConfigDict
-
 from models import AlertReason, AlertStatus, Priority, Role, SampleStatus
 
 
@@ -12,10 +10,12 @@ class ResultIn(BaseModel):
     summary: str | None = None
     notes: str | None = None
     requested_by_id: int | None = None
+    sample_id: int | None = None
 
 
 class StaffIn(BaseModel):
     staff_id: int
+
 
 class StaffOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -26,6 +26,7 @@ class StaffOut(BaseModel):
     contact: str
     role: Role
     on_shift: bool
+
 
 class LoginIn(BaseModel):
     email: str
@@ -66,14 +67,21 @@ class ResultOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     result_id: int
+    sample_id: int | None
     bed_number: int
     patient_initials: str | None
     patient_age: int | None
     urgency: Priority
     summary: str | None
+    result_values: str | None
+    notes: str | None
+    requested_at: datetime | None
     created_at: datetime
+    acknowledged_at: datetime | None
     covering_doctor: str | None
     covering_nurse: str | None
+    covering_doctor_on_shift: bool | None
+    covering_nurse_on_shift: bool | None
     alerts_sent: int
     acknowledged: bool
     unrouted: bool
@@ -115,7 +123,9 @@ class SampleOut(BaseModel):
     requested_by_id: int | None
     requested_at: datetime
     status: SampleStatus
-
+    result_id: int | None
+    result_sent: bool
+    acknowledged: bool
 
 class SampleCompleteIn(BaseModel):
     result_id: int

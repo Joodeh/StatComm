@@ -19,10 +19,12 @@ class Priority(enum.Enum):
     medium_urgent = "medium-urgent"
     highly_urgent = "highly-urgent"
 
+
 class SampleStatus(enum.Enum):
     collected = "Collected"
     testing = "Testing"
     ready = "Ready"
+
 
 class User(Base):
     __tablename__ = "users"
@@ -43,39 +45,104 @@ class Bed(Base):
     bed_number: Mapped[int] = mapped_column(unique=True)
     patient_initials: Mapped[str | None]
     patient_age: Mapped[int | None]
-    rota: Mapped["RotaAssignment | None"] = relationship(back_populates="bed")
+
+    rota: Mapped["RotaAssignment | None"] = relationship(
+        back_populates="bed"
+    )
 
 
 class RotaAssignment(Base):
     __tablename__ = "rota_assignments"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    bed_id: Mapped[int] = mapped_column(ForeignKey("beds.id"), unique=True)
-    doctor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
-    nurse_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    bed_id: Mapped[int] = mapped_column(
+        ForeignKey("beds.id"), unique=True
+    )
+    doctor_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id")
+    )
+    nurse_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id")
+    )
+
     bed: Mapped[Bed] = relationship(back_populates="rota")
-    doctor: Mapped[User | None] = relationship(foreign_keys=[doctor_id])
-    nurse: Mapped[User | None] = relationship(foreign_keys=[nurse_id])
+
+    doctor: Mapped[User | None] = relationship(
+        foreign_keys=[doctor_id]
+    )
+
+    nurse: Mapped[User | None] = relationship(
+        foreign_keys=[nurse_id]
+    )
 
 
 class LabResult(Base):
     __tablename__ = "lab_results"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    bed_id: Mapped[int] = mapped_column(ForeignKey("beds.id"))
-    requested_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+    bed_id: Mapped[int] = mapped_column(
+        ForeignKey("beds.id")
+    )
+
+    requested_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id")
+    )
+
     urgency: Mapped[Priority] = mapped_column(Enum(Priority))
+
     result_values: Mapped[str | None]
     summary: Mapped[str | None]
     notes: Mapped[str | None]
-    created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+
+    created_at: Mapped[datetime] = mapped_column(
+        default=datetime.now
+    )
+
     bed: Mapped[Bed] = relationship()
+
     requested_by: Mapped[User | None] = relationship()
-    alerts: Mapped[list["Alert"]] = relationship(back_populates="result")
+
+    alerts: Mapped[list["Alert"]] = relationship(
+        back_populates="result"
+    )
+
+    sample: Mapped["SampleRequest | None"] = relationship(
+        back_populates="result",
+        uselist=False,
+    )
 
     @property
     def result_id(self):
         return self.id
+
+    @property
+    def sample_id(self):
+        return self.sample.id if self.sample else None
+
+    @property
+    def requested_at(self):
+        return self.sample.requested_at if self.sample else None
+
+    @property
+    def acknowledged_at(self):
+        timestamps = [
+            alert.acknowledged_at
+            for alert in self.alerts
+            if alert.acknowledged_at is not None
+        ]
+
+        return min(timestamps) if timestamps else None
+
+    @property
+    def covering_doctor_on_shift(self):
+        rota = self.bed.rota
+        return rota.doctor.on_shift if rota and rota.doctor else None
+
+    @property
+    def covering_nurse_on_shift(self):
+        rota = self.bed.rota
+        return rota.nurse.on_shift if rota and rota.nurse else None
 
     @property
     def bed_number(self):
@@ -105,11 +172,17 @@ class LabResult(Base):
 
     @property
     def acknowledged(self):
-        return any(a.status is AlertStatus.acknowledged for a in self.alerts)
+        return any(
+            alert.status is AlertStatus.acknowledged
+            for alert in self.alerts
+        )
 
     @property
     def unrouted(self):
-        return not any(alert.recipient.on_shift for alert in self.alerts)
+        return not any(
+            alert.recipient.on_shift
+            for alert in self.alerts
+        )
 
     @property
     def unrouted_reason(self):
@@ -120,10 +193,13 @@ class LabResult(Base):
             return "Only off-shift staff were alerted"
 
         rota = self.bed.rota
+
         if rota is None:
             return "No rota assignment for this bed"
+
         if rota.doctor_id is None and rota.nurse_id is None:
             return "No staff are assigned to this bed"
+
         return "All staff covering this bed are off shift"
 
 
@@ -141,19 +217,46 @@ class Alert(Base):
     __tablename__ = "alerts"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    result_id: Mapped[int] = mapped_column(ForeignKey("lab_results.id"))
-    recipient_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    reason: Mapped[AlertReason] = mapped_column(Enum(AlertReason))
-    status: Mapped[AlertStatus] = mapped_column(
-        Enum(AlertStatus), default=AlertStatus.sent
+
+    result_id: Mapped[int] = mapped_column(
+        ForeignKey("lab_results.id")
     )
-    created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+
+    recipient_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id")
+    )
+
+    reason: Mapped[AlertReason] = mapped_column(
+        Enum(AlertReason)
+    )
+
+    status: Mapped[AlertStatus] = mapped_column(
+        Enum(AlertStatus),
+        default=AlertStatus.sent,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        default=datetime.now
+    )
+
     acknowledged_at: Mapped[datetime | None]
-    acknowledged_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+    acknowledged_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id")
+    )
+
     response_seconds: Mapped[int | None]
+
     resend_count: Mapped[int] = mapped_column(default=0)
-    result: Mapped[LabResult] = relationship(back_populates="alerts")
-    recipient: Mapped[User] = relationship(foreign_keys=[recipient_id])
+
+    result: Mapped[LabResult] = relationship(
+        back_populates="alerts"
+    )
+
+    recipient: Mapped[User] = relationship(
+        foreign_keys=[recipient_id]
+    )
+
     acknowledger: Mapped[User | None] = relationship(
         foreign_keys=[acknowledged_by_id]
     )
@@ -190,21 +293,42 @@ class Alert(Base):
     def acknowledged_by(self):
         return self.acknowledger.name if self.acknowledger else None
 
+
 class SampleRequest(Base):
     __tablename__ = "sample_requests"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    bed_id: Mapped[int] = mapped_column(ForeignKey("beds.id"))
-    requested_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
-    test_name: Mapped[str]
-    status: Mapped[SampleStatus] = mapped_column(
-        Enum(SampleStatus), default=SampleStatus.collected
+
+    bed_id: Mapped[int] = mapped_column(
+        ForeignKey("beds.id")
     )
-    requested_at: Mapped[datetime] = mapped_column(default=datetime.now)
-    result_id: Mapped[int | None] = mapped_column(ForeignKey("lab_results.id"))
+
+    requested_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id")
+    )
+
+    test_name: Mapped[str]
+
+    status: Mapped[SampleStatus] = mapped_column(
+        Enum(SampleStatus),
+        default=SampleStatus.collected,
+    )
+
+    requested_at: Mapped[datetime] = mapped_column(
+        default=datetime.now
+    )
+
+    result_id: Mapped[int | None] = mapped_column(
+        ForeignKey("lab_results.id")
+    )
 
     bed: Mapped[Bed] = relationship()
+
     requested_by: Mapped[User | None] = relationship()
+
+    result: Mapped["LabResult | None"] = relationship(
+        back_populates="sample"
+    )
 
     @property
     def bed_number(self):
@@ -217,3 +341,28 @@ class SampleRequest(Base):
     @property
     def doctor(self):
         return self.requested_by.name if self.requested_by else None
+
+    @property
+    def result_sent(self):
+        return self.result_id is not None
+
+    @property
+    def acknowledged(self):
+        return self.result.acknowledged if self.result else False
+
+
+class ArchivedLabResult(Base):
+    __tablename__ = "archived_lab_results"
+
+    result_id: Mapped[int] = mapped_column(
+        ForeignKey("lab_results.id"),
+        primary_key=True,
+    )
+
+    archived_by_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id")
+    )
+
+    archived_at: Mapped[datetime] = mapped_column(
+        default=datetime.now
+    )
