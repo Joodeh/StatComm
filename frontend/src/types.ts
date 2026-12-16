@@ -22,3 +22,29 @@ export type Alert = {
   response_seconds: number | null;
   resend_count: number;
 };
+
+export type SampleRequest = {
+  id: number;
+  bed_number: number;
+  patient_initials: string | null;
+  test_name: string;
+  doctor: string | null;
+  requested_by_id: number | null;
+  requested_at: string;
+  status: "Collected" | "Testing" | "Ready";
+  result_id: number | null;
+  result_sent: boolean;
+  acknowledged: boolean;
+};
+
+export type Priority =
+  | "non-urgent"
+  | "medium-urgent"
+  | "highly-urgent";
+
+export type SampleResultInput = {
+  urgency: Priority;
+  result_values: string | null;
+  summary: string | null;
+  notes: string | null;
+};

@@ -1,26 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { API } from "../api";
+import { useEffect, useState } from "react";
 
-type SampleStatus = "Collected" | "Testing" | "Ready";
-
-type Priority =
-  | "non-urgent"
-  | "medium-urgent"
-  | "highly-urgent";
-
-interface SampleRecord {
-  id: number;
-  bed_number: number;
-  patient_initials: string | null;
-  test_name: string;
-  doctor: string | null;
-  requested_by_id: number | null;
-  requested_at: string;
-  status: SampleStatus;
-  result_id: number | null;
-  result_sent: boolean;
-  acknowledged: boolean;
-}
+import { useSamples } from "../hooks/useSamples";
+import type { SampleRequest, Priority } from "../types";
 
 function formatTimestamp(value: string | null) {
   if (!value) return "Unavailable";
@@ -40,7 +21,7 @@ function formatTimestamp(value: string | null) {
   });
 }
 
-function statusStyle(sample: SampleRecord) {
+function statusStyle(sample: SampleRequest) {
   if (sample.result_sent) {
     return "bg-blue-100 text-blue-800";
   }
@@ -55,7 +36,7 @@ function statusStyle(sample: SampleRecord) {
   }
 }
 
-function statusLabel(sample: SampleRecord) {
+function statusLabel(sample: SampleRequest) {
   if (sample.result_sent) {
     return "Awaiting acknowledgement";
   }
@@ -63,23 +44,22 @@ function statusLabel(sample: SampleRecord) {
   return sample.status;
 }
 
-async function getError(response: Response) {
-  const data = await response.json().catch(() => null);
-
-  return typeof data?.detail === "string"
-    ? data.detail
-    : `Request failed (${response.status})`;
-}
-
 export default function Sample() {
-  const [samples, setSamples] = useState<SampleRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    samples,
+    loading,
+    error: loadError,
+    busyId,
+    advance,
+    submit,
+  } = useSamples();
+
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [warning, setWarning] = useState("");
 
   const [selectedSample, setSelectedSample] =
-    useState<SampleRecord | null>(null);
+    useState<SampleRequest | null>(null);
 
   const [priority, setPriority] =
     useState<Priority>("non-urgent");
@@ -89,67 +69,9 @@ export default function Sample() {
   const [notes, setNotes] = useState("");
   const [dialogError, setDialogError] = useState("");
 
-  const requestVersion = useRef(0);
-  const actionLock = useRef(false);
-
-  async function loadSamples(signal?: AbortSignal) {
-    const version = ++requestVersion.current;
-
-    try {
-      const response = await fetch(`${API}/samples`, {
-        signal,
-      });
-
-      if (!response.ok) {
-        throw new Error(await getError(response));
-      }
-
-      const data: SampleRecord[] = await response.json();
-
-      if (version === requestVersion.current) {
-        setSamples(data);
-        setError("");
-      }
-    } catch (err) {
-      if (signal?.aborted) return;
-
-      if (version === requestVersion.current) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Unable to load samples."
-        );
-      }
-    } finally {
-      if (
-        !signal?.aborted &&
-        version === requestVersion.current
-      ) {
-        setLoading(false);
-      }
-    }
-  }
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    void loadSamples(controller.signal);
-
-    const interval = window.setInterval(() => {
-      if (!actionLock.current) {
-        void loadSamples(controller.signal);
-      }
-    }, 5000);
-
-    return () => {
-      controller.abort();
-      window.clearInterval(interval);
-    };
-  }, []);
-
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape" && !actionLock.current) {
+      if (event.key === "Escape" && busyId === null) {
         setSelectedSample(null);
       }
     }
@@ -159,54 +81,31 @@ export default function Sample() {
     return () => {
       window.removeEventListener("keydown", handleEscape);
     };
-  }, []);
+  }, [busyId]);
 
-  async function advanceSample(sample: SampleRecord) {
-    if (actionLock.current || sample.result_sent) return;
+  async function advanceSample(sample: SampleRequest) {
+    if (busyId !== null || sample.result_sent) return;
 
-    actionLock.current = true;
-    setBusyId(sample.id);
     setError("");
     setMessage("");
+    setWarning("");
 
     try {
-      const response = await fetch(
-        `${API}/samples/${sample.id}/advance`,
-        {
-          method: "POST",
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(await getError(response));
-      }
-
-      const updated: SampleRecord = await response.json();
-
-      setSamples((previous) =>
-        previous.map((item) =>
-          item.id === updated.id ? updated : item
-        )
-      );
+      const updated = await advance(sample.id);
 
       setMessage(
         `Sample #${sample.id} updated to ${updated.status}.`
       );
-
-      await loadSamples();
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
           : "Unable to update sample."
       );
-    } finally {
-      actionLock.current = false;
-      setBusyId(null);
     }
   }
 
-  function openResultDialog(sample: SampleRecord) {
+  function openResultDialog(sample: SampleRequest) {
     setSelectedSample(sample);
     setPriority("non-urgent");
     setResultValues("");
@@ -214,84 +113,55 @@ export default function Sample() {
     setNotes("");
     setDialogError("");
     setMessage("");
+    setWarning("");
   }
 
   function closeResultDialog() {
-    if (!actionLock.current) {
+    if (busyId === null) {
       setSelectedSample(null);
       setDialogError("");
     }
   }
 
   async function submitResult() {
-    if (!selectedSample || actionLock.current) return;
-
-    if (!summary.trim() && !resultValues.trim()) {
-      setDialogError(
-        "Enter result values or a result summary."
-      );
-      return;
-    }
+    if (!selectedSample || busyId !== null) return;
 
     const sample = selectedSample;
 
-    actionLock.current = true;
-    setBusyId(sample.id);
     setDialogError("");
     setError("");
+    setWarning("");
+    setMessage("");
 
     try {
-      const response = await fetch(`${API}/lab-results`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          sample_id: sample.id,
-          bed_number: sample.bed_number,
-          requested_by_id: sample.requested_by_id,
-          urgency: priority,
-          result_values: resultValues.trim() || null,
-          summary: summary.trim() || null,
-          notes: notes.trim() || null,
-        }),
+      const saved = await submit(sample, {
+        urgency: priority,
+        result_values: resultValues,
+        summary,
+        notes,
       });
-
-      if (!response.ok) {
-        throw new Error(await getError(response));
-      }
-
-      const data = await response.json();
-
-      setSamples((previous) =>
-        previous.map((item) =>
-          item.id === sample.id
-            ? {
-                ...item,
-                result_id: data.result_id,
-                result_sent: true,
-              }
-            : item
-        )
-      );
 
       setSelectedSample(null);
 
-      setMessage(
-        `Results for Sample #${sample.id} submitted successfully. ` +
-          `Awaiting acknowledgement.`
-      );
-
-      await loadSamples();
+      if (saved.unrouted) {
+        setWarning(
+          `Results for Sample #${sample.id} were saved, ` +
+            `but no on-shift staff were alerted. ` +
+            `${saved.unrouted_reason ?? ""}`
+        );
+      } else {
+        setMessage(
+          `Results for Sample #${sample.id} submitted successfully. ` +
+            `${saved.alerts_created} staff alerted. ` +
+            `Awaiting acknowledgement.`
+        );
+      }
     } catch (err) {
       setDialogError(
         err instanceof Error
           ? err.message
           : "Unable to submit results."
       );
-    } finally {
-      actionLock.current = false;
-      setBusyId(null);
     }
   }
 
@@ -317,12 +187,21 @@ export default function Sample() {
         </div>
       )}
 
-      {error && (
+      {(error || loadError) && (
         <div
           role="alert"
           className="mb-4 rounded-lg bg-red-100 p-3 text-red-800"
         >
-          {error}
+          {error || loadError}
+        </div>
+      )}
+
+      {warning && (
+        <div
+          role="alert"
+          className="mb-4 rounded-lg bg-yellow-100 p-3 text-yellow-900"
+        >
+          {warning}
         </div>
       )}
 
@@ -344,7 +223,7 @@ export default function Sample() {
           </p>
         ) : samples.length === 0 ? (
           <p className="p-6 text-gray-700">
-            {error
+            {loadError
               ? "Samples could not be loaded."
               : "No active samples in the queue."}
           </p>
@@ -404,7 +283,7 @@ export default function Sample() {
 
                     {sample.result_sent && (
                       <p className="mt-2 text-sm text-gray-600">
-                        Results sent to clinical staff.
+                        Laboratory results submitted.
                       </p>
                     )}
                   </div>
