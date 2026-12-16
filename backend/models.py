@@ -5,6 +5,7 @@ from sqlalchemy import Enum, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
+from encrypted_types import EncryptedString, EncryptedInteger
 
 
 class Role(enum.Enum):
@@ -30,11 +31,11 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str]
+    name: Mapped[str] = mapped_column(EncryptedString())
     email: Mapped[str] = mapped_column(unique=True)
     password_hash: Mapped[str]
     role: Mapped[Role] = mapped_column(Enum(Role))
-    contact: Mapped[str | None]
+    contact: Mapped[str | None] = mapped_column(EncryptedString())
     on_shift: Mapped[bool] = mapped_column(default=True)
 
 
@@ -43,8 +44,8 @@ class Bed(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     bed_number: Mapped[int] = mapped_column(unique=True)
-    patient_initials: Mapped[str | None]
-    patient_age: Mapped[int | None]
+    patient_initials: Mapped[str | None] = mapped_column(EncryptedString())
+    patient_age: Mapped[int | None] = mapped_column(EncryptedInteger())
 
     rota: Mapped["RotaAssignment | None"] = relationship(
         back_populates="bed"
@@ -91,9 +92,9 @@ class LabResult(Base):
 
     urgency: Mapped[Priority] = mapped_column(Enum(Priority))
 
-    result_values: Mapped[str | None]
-    summary: Mapped[str | None]
-    notes: Mapped[str | None]
+    result_values: Mapped[str | None] = mapped_column(EncryptedString())
+    summary: Mapped[str | None] = mapped_column(EncryptedString())
+    notes: Mapped[str | None] = mapped_column(EncryptedString())
 
     created_at: Mapped[datetime] = mapped_column(
         default=datetime.now

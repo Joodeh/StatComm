@@ -1,4 +1,13 @@
+import base64
+import os
 import pytest
+
+# Independent AES key for automated testing only.
+os.environ["AES_KEY"] = base64.b64encode(
+    os.urandom(32)
+).decode("ascii")
+
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
