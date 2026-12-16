@@ -119,3 +119,8 @@ class SampleOut(BaseModel):
 
 class SampleCompleteIn(BaseModel):
     result_id: int
+
+class SampleIn(BaseModel):
+    bed_number: int
+    test_name: str
+    requested_by_id: int | None = None
