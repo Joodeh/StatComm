@@ -39,20 +39,84 @@ export function PhoneIcon() {
 }
 
 export function RemoveIcon() {
-  return(
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    fill="none"
-    viewBox="0 0 24 24"
-    strokeWidth="1.5"
-    stroke="currentColor"
-    className="size-6"
-  >
-    <path
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      strokeWidth="1.5"
+      stroke="currentColor"
+      className="size-6"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M6 18 18 6M6 6l12 12"
+      />
+    </svg>
+  );
+}
+
+// Results page icons
+
+export function RotaIcon() {
+  return (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
-      d="M6 18 18 6M6 6l12 12"
-    />
-  </svg>);
-  
+      aria-hidden="true"
+    >
+      <circle cx="9" cy="7" r="3" />
+      <path d="M2 21v-3a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v3z" />
+      <path d="M16 4a3 3 0 0 1 0 6" />
+      <path d="M18 13a5 5 0 0 1 4 5v3h-3" />
+    </svg>
+  );
+}
+
+export function ViewIcon() {
+  return (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+export function TrashIcon() {
+  return (
+    <svg
+      width="23"
+      height="23"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 6h18" />
+      <path d="M8 6V3h8v3" />
+      <path d="M5 6l1 15h12l1-15" />
+      <path d="M10 10v7" />
+      <path d="M14 10v7" />
+    </svg>
+  );
 }
