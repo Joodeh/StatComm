@@ -3,7 +3,13 @@ import { NavLink, useNavigate } from "react-router";
 // props:
 // links (array): an array of menu link objects
 // each object contains a label for displaying and a path to route to.
-function DesktopMenu({ links }: { links: { label: string; path: string }[] }) {
+function DesktopMenu({
+  links,
+  onLogout,
+}: {
+  links: { label: string; path: string }[];
+  onLogout: () => void;
+}) {
   const navigate = useNavigate();
 
   return (
@@ -31,7 +37,10 @@ function DesktopMenu({ links }: { links: { label: string; path: string }[] }) {
         </ul>
       </nav>
       <button
-        onClick={() => navigate("/")}
+        onClick={() => {
+          onLogout();
+          navigate("/");
+        }}
         className="
                 rounded-2xl
                 bg-black

@@ -4,9 +4,16 @@ import { useState } from "react";
 // props:
 // links (array): an array of menu link objects
 // each object contains a label for displaying and a path to route to.
-function MobileMenu({ links }: { links: { label: string; path: string }[] }) {
+function MobileMenu({
+  links,
+  onLogout,
+}: {
+  links: { label: string; path: string }[];
+  onLogout: () => void;
+}) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const navigate = useNavigate();
+
   return (
     <>
       {/*Mobile Menu*/}
@@ -60,7 +67,11 @@ function MobileMenu({ links }: { links: { label: string; path: string }[] }) {
           </ul>
 
           <button
-            onClick={() => navigate("/")}
+            onClick={() => {
+              onLogout();
+              setIsMenuOpen(false);
+              navigate("/");
+            }}
             className="
                 rounded-3xl
                 w-50
