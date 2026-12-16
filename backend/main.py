@@ -1,5 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from typing import Literal
+from datetime import datetime
 
 app = FastAPI()
 
@@ -21,6 +24,7 @@ from login import router as login_router
 from samples import router as samples_router
 from staff import router as staff_router
 from beds import router as beds_router
+from password import router as password_router
 
 
 app.include_router(alerts_router)
@@ -29,6 +33,7 @@ app.include_router(login_router)
 app.include_router(samples_router)
 app.include_router(staff_router)
 app.include_router(beds_router)
+app.include_router(password_router)
 
 @app.get("/")
 def index():

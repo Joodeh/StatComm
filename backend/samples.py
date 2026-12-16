@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import LabResult, SampleRequest, SampleStatus
-from schemas import SampleCompleteIn, SampleOut
+from models import Bed, LabResult, SampleRequest, SampleStatus, User
+from schemas import SampleCompleteIn, SampleIn, SampleOut
 
 router = APIRouter()
 
@@ -48,6 +48,26 @@ def complete_sample(sample_id: int, payload: SampleCompleteIn, db: Session = Dep
         raise HTTPException(status_code=404, detail="Result not found")
 
     sample.result_id = payload.result_id
+    db.commit()
+    db.refresh(sample)
+    return sample
+
+@router.post("/samples", response_model=SampleOut, status_code=201)
+def create_sample(payload: SampleIn, db: Session = Depends(get_db)):
+    bed = db.query(Bed).filter(Bed.bed_number == payload.bed_number).first()
+    if bed is None:
+        raise HTTPException(status_code=404, detail="Bed not found")
+    if not payload.test_name.strip():
+        raise HTTPException(status_code=422, detail="Test name is required")
+    if payload.requested_by_id is not None and db.get(User, payload.requested_by_id) is None:
+        raise HTTPException(status_code=404, detail="Requesting user not found")
+
+    sample = SampleRequest(
+        bed=bed,
+        test_name=payload.test_name.strip(),
+        requested_by_id=payload.requested_by_id,
+    )
+    db.add(sample)
     db.commit()
     db.refresh(sample)
     return sample

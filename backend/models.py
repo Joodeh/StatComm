@@ -223,3 +223,25 @@ class SampleRequest(Base):
     @property
     def doctor(self):
         return self.requested_by.name if self.requested_by else None
+
+
+
+class ArchivedLabResult(Base):
+    __tablename__ = "archived_lab_results"
+
+    result_id: Mapped[int] = mapped_column(
+        ForeignKey("lab_results.id"),
+        primary_key=True
+    )
+
+    archived_by_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id")
+    )
+
+    archived_at: Mapped[datetime] = mapped_column(
+        default=datetime.now
+    )
+
+    result: Mapped[LabResult] = relationship()
+
+    archived_by: Mapped[User] = relationship()
