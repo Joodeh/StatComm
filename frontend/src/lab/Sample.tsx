@@ -86,7 +86,7 @@ function Sample() {
       {toast && (
         <div
           role={toast.type === "error" ? "alert" : "status"}
-          className={`fixed top-4 left-1/2 -translate-x-1/2 z-[60] rounded-lg px-6 py-3
+          className={`fixed top-4 left-1/2 -translate-x-1/2 z-60 rounded-lg px-6 py-3
             font-semibold shadow-md shadow-gray-950 border-2 border-black ${
             toast.type === "error" ? "bg-red-300" : "bg-green-300"
           }`}
