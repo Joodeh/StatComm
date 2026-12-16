@@ -124,3 +124,11 @@ class SampleIn(BaseModel):
     bed_number: int
     test_name: str
     requested_by_id: int | None = None
+
+class ForgotPasswordIn(BaseModel):
+    email: str
+
+
+class ResetPasswordIn(BaseModel):
+    email: str
+    password: str

@@ -1,15 +1,41 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { API } from "../api";
 
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 
 function ForgotPassword() {
   const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  function handleSubmit() {
-    navigate("/reset-password");
+  async function handleSubmit() {
+    setError("");
+
+    try {
+      const response = await fetch(`${API}/forgot-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      });
+
+      if (response.status === 404) {
+        setError("Email address not found.");
+        return;
+      }
+
+      if (!response.ok) {
+        setError("Something went wrong. Please try again.");
+        return;
+      }
+      // passes over email to ResetPassword.tsx
+      navigate("/reset-password", { state: { email } });
+    } catch {
+      setError("Unable to connect to the server. Please try again later.");
+    }
   }
 
   return (
@@ -41,6 +67,13 @@ function ForgotPassword() {
           >
             Forgot Password
           </h1>
+
+          {/* Error Message */}
+          {error && (
+            <p className="mb-6 rounded-md border-2 border-red-700 bg-red-200 p-4 text-center text-red-900">
+              {error}
+            </p>
+          )}
 
           {/*Form Input*/}
           <form
