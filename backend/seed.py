@@ -7,12 +7,12 @@ from models import Bed, RotaAssignment, Role, SampleRequest, SampleStatus, User
 fake = Faker("en_GB")
 
 BEDS = [
-    (101, "TC", 65, "Dr. Harry", "Kim Kitsuragi"),
-    (102, "KD", 72, "Dr. Susie", "Ralsei"),
-    (103, "MO", 58, "Dr. Theo", "Madeline"),
-    (104, "SZ", 35, "Dr. Raiden", "Liu Kang"),
-    (105, "PP", 25, "Dr. Mario", "Luigi"),
-    (106, "GF", 28, "Dr. G-Man", "Chell"),
+    (101, "TC", 65, ["Dr. Harry", "Dr. Susie"], ["Kim Kitsuragi", "Ralsei"]),
+    (102, "KD", 72, ["Dr. Susie", "Dr. Theo"], ["Ralsei", "Madeline"]),
+    (103, "MO", 58, ["Dr. Theo"], ["Madeline"]),
+    (104, "SZ", 35, ["Dr. Raiden"], ["Liu Kang"]),
+    (105, "PP", 25, ["Dr. Mario"], ["Luigi"]),
+    (106, "GF", 28, ["Dr. G-Man"], ["Chell"]),
 ]
 SAMPLES = [
     (101, "Blood test", SampleStatus.ready),
@@ -45,18 +45,52 @@ def seed():
     db = SessionLocal()
     beds = {}
     doctors = {}
-    for number, initials, age, doctor_name, nurse_name in BEDS:
-        doctor = make_user(db, doctor_name, Role.doctor)
-        nurse = make_user(db, nurse_name, Role.nurse, on_shift=nurse_name != "Chell")
+    staff_members = {}
+
+    for number, initials, age, doctor_names, nurse_names in BEDS:
+
+        for doctor_name in doctor_names:
+            if doctor_name not in staff_members:
+                staff_members[doctor_name] = make_user(
+                    db, doctor_name, Role.doctor)
+
+        for nurse_name in nurse_names:
+            if nurse_name not in staff_members:
+                staff_members[nurse_name] = make_user(
+                    db, nurse_name, Role.nurse, on_shift=nurse_name != "Chell")
+
+    for number, initials, age, doctor_names, nurse_names in BEDS:
         bed = Bed(
             bed_number=number,
             patient_initials=initials,
             patient_age=age,
         )
         db.add(bed)
-        db.add(RotaAssignment(bed=bed, doctor=doctor, nurse=nurse))
+
         beds[number] = bed
-        doctors[number] = doctor
+
+        for doctor_name in doctor_names:
+            doctor = staff_members[doctor_name]
+
+            db.add(RotaAssignment(
+                bed=bed, staff=doctor
+            ))
+
+        for nurse_name in nurse_names:
+
+            nurse = staff_members[nurse_name]
+
+            db.add(
+                RotaAssignment(
+                    bed=bed,
+                    staff=nurse
+                )
+            )
+
+        # Store the first doctor for sample requests
+        doctors[number] = staff_members[doctor_names[0]]
+
+
     for number, test_name, status in SAMPLES:
         db.add(SampleRequest(
             bed=beds[number],

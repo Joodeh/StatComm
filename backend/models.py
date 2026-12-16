@@ -43,19 +43,19 @@ class Bed(Base):
     bed_number: Mapped[int] = mapped_column(unique=True)
     patient_initials: Mapped[str | None]
     patient_age: Mapped[int | None]
-    rota: Mapped["RotaAssignment | None"] = relationship(back_populates="bed")
+    rota: Mapped[list["RotaAssignment"]] = relationship(back_populates="bed")
 
 
 class RotaAssignment(Base):
     __tablename__ = "rota_assignments"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    bed_id: Mapped[int] = mapped_column(ForeignKey("beds.id"), unique=True)
-    doctor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
-    nurse_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+    bed_id: Mapped[int] = mapped_column(ForeignKey("beds.id"))
+    staff_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+
     bed: Mapped[Bed] = relationship(back_populates="rota")
-    doctor: Mapped[User | None] = relationship(foreign_keys=[doctor_id])
-    nurse: Mapped[User | None] = relationship(foreign_keys=[nurse_id])
+    staff: Mapped[User] = relationship()
 
 
 class LabResult(Base):
@@ -91,13 +91,19 @@ class LabResult(Base):
 
     @property
     def covering_doctor(self):
-        rota = self.bed.rota
-        return rota.doctor.name if rota and rota.doctor else None
+        for assignment in self.bed.rota:
+            if assignment.staff.role == Role.doctor:
+                return assignment.staff.name
+
+        return None
 
     @property
     def covering_nurse(self):
-        rota = self.bed.rota
-        return rota.nurse.name if rota and rota.nurse else None
+        for assignment in self.bed.rota:
+            if assignment.staff.role == Role.nurse:
+                return assignment.staff.name
+
+        return None
 
     @property
     def alerts_sent(self):
@@ -120,10 +126,10 @@ class LabResult(Base):
             return "Only off-shift staff were alerted"
 
         rota = self.bed.rota
-        if rota is None:
+
+        if not rota:
             return "No rota assignment for this bed"
-        if rota.doctor_id is None and rota.nurse_id is None:
-            return "No staff are assigned to this bed"
+
         return "All staff covering this bed are off shift"
 
 

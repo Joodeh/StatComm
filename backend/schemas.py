@@ -17,6 +17,7 @@ class ResultIn(BaseModel):
 class StaffIn(BaseModel):
     staff_id: int
 
+
 class StaffOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -26,6 +27,7 @@ class StaffOut(BaseModel):
     contact: str
     role: Role
     on_shift: bool
+
 
 class LoginIn(BaseModel):
     email: str
@@ -40,6 +42,17 @@ class UserOut(BaseModel):
     name: str
     role: Role
 
+
+class BedOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    bed_number: int
+    patient_initials: str | None
+    patient_age: int | None 
+    doctors: list[str] 
+    nurses: list[str]
+    status: str
 
 class AlertOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)

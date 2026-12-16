@@ -39,16 +39,15 @@ function BedCard(props: BedItem & { onEdit: () => void }) {
 
           <button
             type="button"
-            disabled={props.status === "Stable" || props.status === "Acknowledged"}
+            disabled={props.status !== "Action Needed"}
             onClick={() => navigate("/clinicians/alerts")}
             className={`inline-block mt-4 border-2 rounded-full px-3 py-1 ${
-              props.status === "Urgent"
-                ? "bg-red-300 cursor-pointer hover:shadow-lg "
-                : props.status === "Results Pending"
-                  ? "bg-yellow-200 cursor-pointer hover:shadow-lg "
-                  : props.status === "Acknowledged"
-                    ? "bg-green-300"
-                    : "bg-gray-100 text-gray-700"
+              props.status === "Action Needed"
+                ? "bg-red-300 cursor-pointer hover:shadow-lg hover:bg-red-500 transition "
+                : props.status === "Awaiting Results"
+                  ? "bg-yellow-200"
+                  : "bg-green-300"
+
             }`}
           >
             {props.status}
