@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useLocation } from "react-router";
 
 import Header from "../components/Header";
 import Footer from "../components/Footer";
@@ -22,6 +22,9 @@ function Login({ onLogin }: LoginProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  //success message from resetpassword
+  const location = useLocation();
+  const message = location.state?.message;
 
   const OPTIONS = ["doctor", "nurse", "lab", "admin"];
 
@@ -63,7 +66,6 @@ function Login({ onLogin }: LoginProps) {
       localStorage.setItem("user", JSON.stringify(user));
       onLogin(user.role);
       navigate(homePage);
-
     } catch {
       setError("Cannot reach the server. Please check your connection.");
     }
@@ -82,6 +84,12 @@ function Login({ onLogin }: LoginProps) {
           {error && (
             <p className="max-w-2xl mx-auto mb-6 rounded-md border-2 border-red-700 bg-red-200 p-4 text-center text-red-900">
               {error}
+            </p>
+          )}
+
+          {message && (
+            <p className="mb-6 rounded-md border-2 border-green-700 bg-green-200 p-4 text-center text-green-900">
+              {message}
             </p>
           )}
 
@@ -114,7 +122,7 @@ function Login({ onLogin }: LoginProps) {
                     }
                   `}
                 >
-                  {option.charAt(0).toUpperCase()+option.slice(1)}
+                  {option.charAt(0).toUpperCase() + option.slice(1)}
                 </button>
               ))}
             </div>

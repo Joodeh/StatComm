@@ -133,3 +133,11 @@ class ArchiveOut(BaseModel):
     result_id: int
     archived: bool
     archived_at: datetime
+      
+class ForgotPasswordIn(BaseModel):
+    email: str
+
+
+class ResetPasswordIn(BaseModel):
+    email: str
+    password: str
