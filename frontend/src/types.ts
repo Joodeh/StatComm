@@ -22,3 +22,14 @@ export type Alert = {
   response_seconds: number | null;
   resend_count: number;
 };
+
+export type SampleRequest = {
+  id: number;
+  bed_number: number;
+  patient_initials: string | null;
+  test_name: string;
+  doctor: string | null;
+  requested_by_id: number | null;
+  requested_at: string;
+  status: "Collected" | "Testing" | "Ready";
+};

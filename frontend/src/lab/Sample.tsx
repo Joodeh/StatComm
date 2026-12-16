@@ -1,22 +1,10 @@
-// TODO (for Sam): refactor your code to fit in this page.
 import { useState } from "react";
-type SampleRequest = {
-  id: number;
-  bedNumber: number;
-  patient: string;
-  test: string;
-  doctor: string;
-  requestedAt: string;
-  status: "Collected" | "Testing" | "Ready";
-};
 
+import { API } from "../api";
+import { useSamples } from "../hooks/useSamples";
+import type { SampleRequest } from "../types";
 function Sample() {
-  // TODO: Hardcoded examples fetch later
-  const [samples, setSamples] = useState<SampleRequest[]>([
-    { id: 1, bedNumber: 101, patient: "TC", test: "Blood test", doctor: "Dr. Harry", requestedAt: "2026-12-13T09:00", status: "Ready" },
-    { id: 2, bedNumber: 102, patient: "KD", test: "Urine test", doctor: "Dr. Susie", requestedAt: "2026-12-13T10:30", status: "Testing" },
-    { id: 3, bedNumber: 106, patient: "GF", test: "Allergy test", doctor: "Dr. G-Man", requestedAt: "2026-12-13T11:55", status: "Collected" },
-  ]);
+  const { samples, loading, error: loadError, advance, complete, remove } = useSamples();
   const steps: SampleRequest["status"][] = ["Collected", "Testing", "Ready"];
 
   const [selectedSample, setSelectedSample] = useState<SampleRequest | null>(null);
@@ -38,18 +26,14 @@ function Sample() {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4000);
   }
-  function advanceStatus(id: number) {
-    setSamples(
-      samples.map((sample) => {
-        if (sample.id !== id) return sample;
-
-        const nextStep = steps[steps.indexOf(sample.status) + 1];
-        if (nextStep === undefined) return sample;
-
-        return { ...sample, status: nextStep };
-      })
-    );
+  async function advanceStatus(id: number) {
+    try {
+      await advance(id);
+    } catch {
+      showToast("Could not update progress. Please try again.", "error");
+    }
   }
+
   async function handleSend() {
     if (selectedSample === null) return;
 
@@ -59,28 +43,32 @@ function Sample() {
     }
 
     try {
-      const response = await fetch("https://localhost:8000/lab-results", {
+      const response = await fetch(`${API}/lab-results`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          bed_number: selectedSample.bedNumber,
+          bed_number: selectedSample.bed_number,
           urgency: priority === "urgent" ? "highly-urgent" : "non-urgent",
           summary: summary,
           notes: notes,
+          requested_by_id: selectedSample.requested_by_id,
         }),
       });
 
       if (response.ok) {
         const saved = await response.json();
         const sentId = selectedSample.id;
+
+        await complete(sentId, saved.result_id);
+
         setLeavingIds([...leavingIds, sentId]);
         setTimeout(() => {
-          setSamples((current) => current.filter((sample) => sample.id !== sentId));
+          remove(sentId);
         }, 500);
         showToast(
           saved.unrouted
             ? `Results sent, but nobody on shift was alerted - ${saved.unrouted_reason}`
-            : `Results for ${selectedSample.patient} sent - ${saved.alerts_created} staff alerted`,
+            : `Results for ${selectedSample.patient_initials} sent - ${saved.alerts_created} staff alerted`,
           saved.unrouted ? "error" : "success"
         );
         closePopup();
@@ -113,8 +101,12 @@ function Sample() {
         </p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {samples.length === 0 && (
-          <p className="text-2xl text-gray-800">No samples waiting. The queue is clear!</p>
+        {loading && <p className="text-2xl text-gray-800">Loading samples...</p>}
+        {loadError && (
+          <p role="alert" className="text-2xl font-semibold text-red-700">{loadError}</p>
+        )}
+        {!loading && !loadError && samples.length === 0 && (
+          <p className="text-2xl text-gray-800">No samples waiting. The queue is clear</p>
         )}
         {samples.map((sample) => (
           <div
@@ -124,18 +116,18 @@ function Sample() {
             }`}
           >
             <div className="bg-gray-700 text-white px-5 py-4 rounded-t-xl">
-              <h2 className="text-2xl">Sample # {sample.id}</h2>
+              <h2 className="text-2xl">Sample #{sample.id}</h2>
             </div>
 
             <div className="p-5">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-sm text-gray-800">Patient</p>
-                  <p className="font-semibold">{sample.patient}</p>
+                  <p className="font-semibold">{sample.patient_initials}</p>
                 </div>
                 <div>
                   <p className="text-sm text-gray-800">Test</p>
-                  <p className="font-semibold">{sample.test}</p>
+                  <p className="font-semibold">{sample.test_name}</p>
                 </div>
                 <div>
                   <p className="text-sm text-gray-800">Requested by</p>
@@ -144,7 +136,7 @@ function Sample() {
                 <div>
                   <p className="text-sm text-gray-800">Requested</p>
                   <p className="font-semibold">
-                    {new Date(sample.requestedAt).toLocaleString([], {
+                    {new Date(sample.requested_at).toLocaleString([], {
                       day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
                     })}
                   </p>
@@ -207,10 +199,10 @@ function Sample() {
           >
             <div className="bg-gray-700 text-white px-5 py-4 rounded-t-xl">
               <h2 id="dialog-title" className="text-2xl">
-                Send results for {selectedSample.id} ({selectedSample.patient})
+                Send results for Sample #{selectedSample.id} ({selectedSample.patient_initials})
               </h2>
               <p className="text-sm text-gray-200">
-                {selectedSample.test} · requested by {selectedSample.doctor}
+                {selectedSample.test_name} · requested by {selectedSample.doctor}
               </p>
             </div>
 
