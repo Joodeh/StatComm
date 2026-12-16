@@ -30,9 +30,13 @@ export function useSamples() {
 
     load();
 
+    //fetches every 2 seconds
+    const interval = setInterval(load,2000);
     return () => {
       active = false;
+      clearInterval(interval);
     };
+
   }, []);
 
   async function advance(sampleId: number) {
