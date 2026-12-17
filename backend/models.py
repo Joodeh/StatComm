@@ -1,6 +1,7 @@
 from datetime import datetime
 import enum
 
+from encrypted_types import EncryptedString, EncryptedInteger
 from sqlalchemy import Enum, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -32,7 +33,9 @@ class User(Base):
     email: Mapped[str] = mapped_column(unique=True)
     password_hash: Mapped[str]
     role: Mapped[Role] = mapped_column(Enum(Role))
-    contact: Mapped[str | None]
+    contact: Mapped[str | None] = mapped_column(
+        EncryptedString(), nullable=True
+    )    
     on_shift: Mapped[bool] = mapped_column(default=True)
 
 
@@ -41,8 +44,12 @@ class Bed(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     bed_number: Mapped[int] = mapped_column(unique=True)
-    patient_initials: Mapped[str | None]
-    patient_age: Mapped[int | None]
+    patient_initials: Mapped[str | None] = mapped_column(
+    EncryptedString(), nullable=True
+    )
+    patient_age: Mapped[int | None] = mapped_column(
+        EncryptedInteger(), nullable=True
+    )
     rota: Mapped[list["RotaAssignment"]] = relationship(back_populates="bed")
 
 
@@ -65,9 +72,15 @@ class LabResult(Base):
     bed_id: Mapped[int] = mapped_column(ForeignKey("beds.id"))
     requested_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     urgency: Mapped[Priority] = mapped_column(Enum(Priority))
-    result_values: Mapped[str | None]
-    summary: Mapped[str | None]
-    notes: Mapped[str | None]
+    result_values: Mapped[str | None] = mapped_column(
+    EncryptedString(), nullable=True
+    )
+    summary: Mapped[str | None] = mapped_column(
+    EncryptedString(), nullable=True
+    )
+    notes: Mapped[str | None] = mapped_column(
+    EncryptedString(), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(default=datetime.now)
     bed: Mapped[Bed] = relationship()
     requested_by: Mapped[User | None] = relationship()
@@ -202,7 +215,9 @@ class SampleRequest(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     bed_id: Mapped[int] = mapped_column(ForeignKey("beds.id"))
     requested_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
-    test_name: Mapped[str]
+    test_name: Mapped[str] = mapped_column(
+    EncryptedString(), nullable=False
+    )
     status: Mapped[SampleStatus] = mapped_column(
         Enum(SampleStatus), default=SampleStatus.collected
     )
