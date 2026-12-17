@@ -1,4 +1,4 @@
-# Statcomm
+# StatComm Overview
 StatComm is a webapp that streamlines communication between laboratories and clinicians, focusing on alerting critical conditions in a timely fashion.
 ## Selected Challenge 
 Our group selected the Global Health challenge, which focuses on developing solutions that address healthcare-related issues and improve people's quality of life.
@@ -8,7 +8,7 @@ Our group selected Route C – Implementation Led.
 
 We chose this route because our primary objective was to develop an almost fully functional application rather than concentrating mainly on interaction design or developing a novel computational solution. The project required several interconnected features, including staff management, bed allocation, sample requests, laboratory result submission and alert notifications. We focused on implementing these features using established development frameworks and technologies.
 
-## Developer Setup Guide
+# Developer Setup Guide
 
 ### Required tools
 Make sure you have the following installed before starting:
