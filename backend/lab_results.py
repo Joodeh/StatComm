@@ -11,6 +11,7 @@ from models import (
     Bed,
     LabResult,
     SampleRequest,
+    SampleStatus,
     ArchivedLabResult,
     Role,
     User,
@@ -28,7 +29,6 @@ from schemas import (
 
 router = APIRouter()
 
-
 @router.post("/lab-results", response_model=SubmissionOut)
 def submit_lab_result(
     payload: ResultIn,
@@ -44,6 +44,23 @@ def submit_lab_result(
             detail="Bed not found"
         )
 
+    sample = (
+        db.query(SampleRequest)
+        .filter(
+            SampleRequest.bed_id == bed.id,
+            SampleRequest.result_id.is_(None),
+            SampleRequest.status == SampleStatus.ready,
+        )
+        .order_by(SampleRequest.requested_at)
+        .first()
+    )
+
+    if sample is None:
+        raise HTTPException(
+            status_code=409,
+            detail="No ready sample request found for this bed",
+        )
+
     result = LabResult(
         bed_id=bed.id,
         urgency=payload.urgency,
@@ -54,11 +71,14 @@ def submit_lab_result(
     )
 
     db.add(result)
-    db.commit()
-    db.refresh(result)
+    db.flush()
+
+    # Link the sample request to the new result
+    sample.result_id = result.id
 
     created = create_alerts_for_result(db, result)
     db.commit()
+    db.refresh(result)
 
     return SubmissionOut(
         result_id=result.id,

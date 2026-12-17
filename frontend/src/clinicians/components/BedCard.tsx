@@ -1,13 +1,17 @@
+import { useState } from "react";
 import { BedItem } from "./BedItem";
 import { useNavigate } from "react-router";
+import RequestSample from "./RequestSample";
+import Button from "../../components/Button";
 
 function BedCard(props: BedItem & { onEdit: () => void }) {
   const navigate = useNavigate();
-          
+  const [requestingSample, setRequestingSample] = useState(false);
+
   return (
-    <div className="relative bg-gray-300 rounded-xl shadow-md">
+    <div className="relative rounded-xl bg-gray-300 shadow-md">
       {/* Card Header */}
-      <div className="bg-gray-700 text-white px-5 py-4 rounded-t-xl">
+      <div className="rounded-t-xl bg-gray-700 px-5 py-4 text-white">
         <h2 className="text-2xl">Bed {props.bedNumber}</h2>
       </div>
 
@@ -34,34 +38,44 @@ function BedCard(props: BedItem & { onEdit: () => void }) {
           </div>
         </div>
 
-        <div className="mt-5 border-t pt-4">
+        <div className="mt-5 border-t border-gray-400 pt-4">
           <p className="text-sm text-gray-800">Status</p>
 
           <button
             type="button"
-            disabled={props.status === "Stable" || props.status === "Acknowledged"}
+            disabled={props.status !== "Action Needed"}
             onClick={() => navigate("/clinicians/alerts")}
-            className={`inline-block mt-4 border-2 rounded-full px-3 py-1 ${
-              props.status === "Urgent"
-                ? "bg-red-300 cursor-pointer hover:shadow-lg "
-                : props.status === "Results Pending"
-                  ? "bg-yellow-200 cursor-pointer hover:shadow-lg "
-                  : props.status === "Acknowledged"
-                    ? "bg-green-300"
-                    : "bg-gray-100 text-gray-700"
+            className={`mt-2 inline-block rounded-full border-2 px-3 py-1 ${
+              props.status === "Action Needed"
+                ? "cursor-pointer bg-red-300 transition hover:bg-red-500 hover:shadow-lg"
+                : props.status === "Awaiting Results"
+                  ? "bg-yellow-200"
+                  : "bg-green-300"
             }`}
           >
             {props.status}
           </button>
-          </div>
         </div>
-      <button
-        onClick={props.onEdit}
-        className="absolute bottom-5 right-5 px-2 py-1 text-gray-800 hover:bg-gray-400 cursor-pointer "
-      >
-        Edit
-      </button>   
+
+        {/* Actions */}
+        <div className="mt-5 flex flex-wrap gap-3 border-t border-gray-400 pt-4">
+          <Button variant="secondary" onClick={props.onEdit}>
+            Edit Bed
+          </Button>
+
+          <Button onClick={() => setRequestingSample(true)}>
+            Request Sample
+          </Button>
+        </div>
       </div>
+
+      {requestingSample && (
+        <RequestSample
+          bedNumber={props.bedNumber}
+          onClose={() => setRequestingSample(false)}
+        />
+      )}
+    </div>
   );
 }
 

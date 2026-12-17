@@ -1,26 +1,69 @@
 import { BedItem } from "./components/BedItem";
 import BedCard from "./components/BedCard";
 import EditBed from "./components/EditBed";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { API } from "../api";
+
+type BedResponse = {
+  id: number;
+  bed_number: number;
+  patient_initials: string | null;
+  patient_age: number | null;
+  doctors: string[];
+  nurses: string[];
+  doctor_ids: number[];
+  nurse_ids: number[];
+  status: string;
+};
 
 function Ward() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [savedMessage, setSavedMessage] = useState("");
+  const [error, setError] = useState("");
 
-  // TODO: currently beds are hardcoded entries if we have time we can fetch and display using fastAPI
-  // TODO: Rota Management and viewing individual beds and staff associated with them
-  const [beds, setBeds] = useState([
-    new BedItem(1, 101, "TC", 65, ["Dr. Harry"], ["Kim Kitsuragi"], "Stable"),
-    new BedItem(2, 102, "KD", 72, ["Dr. Susie"], ["Ralsei"], "Urgent"),
-    new BedItem(3, 103, "MO", 58, ["Dr. Theo"], ["Madeline"], "Results Pending"),
-    new BedItem(4, 104, "SZ", 35, ["Dr. Raiden"], ["Liu Kang"], "Results Pending"),
-    new BedItem(5, 105, "PP", 25, ["Dr. Mario"], ["Luigi"], "Results Pending"),
-    new BedItem(6, 106, "GF", 28, ["Dr. G-Man"], ["Chell"], "Acknowledged"),
-  ]);
-
+  const [beds, setBeds] = useState<BedItem[]>([]);
   const editingBed = beds.find((bed) => bed.id === editingId);
+
+  useEffect(() => {
+    async function fetchBeds() {
+      try {
+        const response = await fetch(`${API}/beds`);
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch beds");
+        }
+
+        const data: BedResponse[] = await response.json();
+
+        const bedItems = data.map(
+          (bed) =>
+            new BedItem(
+              bed.id,
+              bed.bed_number,
+              bed.patient_initials ?? "",
+              bed.patient_age ?? 0,
+              bed.doctors,
+              bed.nurses,
+              bed.doctor_ids,
+              bed.nurse_ids,
+              bed.status,
+            ),
+        );
+
+        setBeds(bedItems);
+      } catch {
+        setError("Cannot reach the server. Is the backend running?");
+      }
+    }
+
+    fetchBeds();
+
+    const interval = setInterval(fetchBeds, 2000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   // Filter rules for search bar and drop down select
   const filteredBeds = beds.filter((bed) => {
@@ -28,7 +71,6 @@ function Ward() {
       bed.patient.toLowerCase().includes(search.toLowerCase()) ||
       // numbers turned to strings
       bed.bedNumber.toString().includes(search.toLowerCase()) ||
-      bed.patient.toLowerCase().includes(search.toLowerCase()) ||
       bed.doctors.join(" ").toLowerCase().includes(search.toLowerCase()) ||
       bed.nurses.join(" ").toLowerCase().includes(search.toLowerCase());
 
@@ -46,6 +88,13 @@ function Ward() {
             Monitor bed availability and patient information.
           </p>
         </div>
+
+        {/* Error Message */}
+        {error && (
+          <p className="mb-6 rounded-md border-2 border-red-700 bg-red-200 p-4 text-center text-red-900">
+            {error}
+          </p>
+        )}
 
         {/* Search Bar*/}
         <div className="mb-6">
@@ -72,13 +121,13 @@ function Ward() {
          hover:bg-gray-600 hover:text-white
          transition duration-300
          w-full max-w-md"
-         aria-label="Select filter options"
-         id="FilterSelect"
+          aria-label="Select filter options"
+          id="FilterSelect"
         >
           <option value="All">All Statuses</option>
-          <option value="Urgent">Urgent</option>
+          <option value="Action Needed">Action Needed</option>
           <option value="Stable">Stable</option>
-          <option value="Results Pending">Results Pending</option>
+          <option value="Awaiting Results">Awaiting Results</option>
         </select>
 
         {savedMessage && (
@@ -93,10 +142,16 @@ function Ward() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredBeds.length === 0 ? (
             <p className="text-2xl">
-              No results found based on your seach filters!
+              No results found based on your search filters!
             </p>
-          ) : 
-            filteredBeds.map((bed) => ( <BedCard key={bed.id} {...bed} onEdit={() => setEditingId(bed.id)} />)
+          ) : (
+            filteredBeds.map((bed) => (
+              <BedCard
+                key={bed.id}
+                {...bed}
+                onEdit={() => setEditingId(bed.id)}
+              />
+            ))
           )}
         </div>
 
@@ -104,16 +159,67 @@ function Ward() {
         {editingBed && (
           <EditBed
             bed={editingBed}
-            onSave={(updatedBed) => {
-              setBeds(beds.map((bed) => (bed.id === updatedBed.id ? updatedBed : bed)));
-              setSavedMessage(`Bed ${updatedBed.bedNumber} updated`);
-              setTimeout(() => setSavedMessage(""), 4000);
-              setEditingId(null);
+            onSave={async (updatedBed) => {
+              try {
+                // Update patient details
+                const bedResponse = await fetch(
+                  `${API}/beds/${updatedBed.id}`,
+                  {
+                    method: "PUT",
+                    headers: {
+                      "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                      patient_initials: updatedBed.patient,
+                      patient_age: updatedBed.age,
+                    }),
+                  },
+                );
+
+                if (!bedResponse.ok) {
+                  throw new Error("Failed to update patient details");
+                }
+
+                // Update assigned doctors and nurses
+                const rotaResponse = await fetch(
+                  `${API}/beds/${updatedBed.id}/rota`,
+                  {
+                    method: "PUT",
+                    headers: {
+                      "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                      staff_ids: [
+                        ...updatedBed.doctorIds,
+                        ...updatedBed.nurseIds,
+                      ],
+                    }),
+                  },
+                );
+
+                if (!rotaResponse.ok) {
+                  throw new Error("Failed to update bed rota");
+                }
+
+                // Update frontend state after successful requests
+                setBeds((currentBeds) =>
+                  currentBeds.map((bed) =>
+                    bed.id === updatedBed.id ? updatedBed : bed,
+                  ),
+                );
+
+                setSavedMessage(`Bed ${updatedBed.bedNumber} updated`);
+                setTimeout(() => setSavedMessage(""), 4000);
+                setEditingId(null);
+              } catch (error) {
+                console.error("Failed to save bed:", error);
+                setSavedMessage("Failed to save bed. Please try again.");
+              }
             }}
             onClose={() => setEditingId(null)}
           />
         )}
-     </div>
+      </div>
     </>
   );
 }

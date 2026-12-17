@@ -5,6 +5,8 @@ export class BedItem {
   age: number;
   doctors: string[];
   nurses: string[];
+  doctorIds: number[];
+  nurseIds: number[];
   status: string;
 
   constructor(
@@ -14,6 +16,8 @@ export class BedItem {
     age: number,
     doctors: string[],
     nurses: string[],
+    doctorIds: number[],
+    nurseIds: number[],
     status: string
   ) {
     this.id = id;
@@ -22,6 +26,8 @@ export class BedItem {
     this.age = age;
     this.doctors = doctors;
     this.nurses = nurses;
+    this.doctorIds = doctorIds;
+    this.nurseIds = nurseIds;
     this.status = status;
   }
 }

@@ -11,13 +11,15 @@ router = APIRouter()
 
 
 def create_alerts_for_result(db: Session, result):
+
     rota = result.bed.rota
     recipients = {}
 
-    if rota is not None:
-        for staff in (rota.doctor, rota.nurse):
-            if staff is not None and staff.on_shift:
-                recipients.setdefault(staff.id, (staff, AlertReason.covering))
+    for assignment in rota:
+        staff = assignment.staff
+
+        if staff is not None and staff.on_shift:
+            recipients.setdefault(staff.id, (staff, AlertReason.covering))
 
     if result.requested_by is not None:
         recipients.setdefault(
