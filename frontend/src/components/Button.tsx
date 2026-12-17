@@ -5,7 +5,8 @@ const BASE =
 
 const VARIANT = {
   primary: "bg-black text-white hover:bg-gray-700 focus:bg-gray-700",
-  secondary: "border-2 border-black bg-white hover:bg-gray-700 hover:text-white",
+  secondary:
+    "border-2 border-black bg-white hover:bg-gray-700 hover:text-white",
   quiet: "border border-black hover:bg-gray-400",
 };
 
@@ -20,6 +21,7 @@ type ButtonProps = {
   onClick: () => void;
   variant?: keyof typeof VARIANT;
   size?: keyof typeof SIZE;
+  disabled?: boolean;
 };
 
 function Button({
@@ -27,12 +29,16 @@ function Button({
   onClick,
   variant = "primary",
   size = "medium",
+  disabled = false,
 }: ButtonProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`${BASE} ${VARIANT[variant]} ${SIZE[size]}`}
+      className={`${BASE} ${VARIANT[variant]} ${SIZE[size]}${
+        disabled ? "cursor-not-allowed opacity-50" : ""
+      }`}
+      disabled={disabled}
     >
       {children}
     </button>

@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { BedItem } from "./BedItem";
+import { API } from "../../api";
 
-
-const DOCTORS = ["Dr. Harry", "Dr. Susie", "Dr. Theo", "Dr. Raiden", "Dr. Mario", "Dr. G-Man"];
-const NURSES = ["Kim Kitsuragi", "Ralsei", "Madeline", "Liu Kang", "Luigi", "Chell"];
-
+type Staff = {
+  id: number;
+  name: string;
+  role: "doctor" | "nurse" | "lab" | "admin";
+  on_shift: boolean;
+};
 
 function EditBed({
   bed,
@@ -17,27 +20,59 @@ function EditBed({
 }) {
   const [patient, setPatient] = useState(bed.patient);
   const [age, setAge] = useState(String(bed.age));
-  const [doctors, setDoctors] = useState(bed.doctors);
-  const [nurses, setNurses] = useState(bed.nurses);
+  const [doctors, setDoctors] = useState(bed.doctorIds);
+  const [nurses, setNurses] = useState(bed.nurseIds);
   const [errorMessage, setErrorMessage] = useState("");
 
-  function toggleDoctor(name: string) {
-    if (doctors.includes(name)) {
-      setDoctors(doctors.filter((n) => n !== name));
+  // Staff fetched from the backend
+  const [staff, setStaff] = useState<Staff[]>([]);
+
+  useEffect(() => {
+    async function fetchStaff() {
+      try {
+        const response = await fetch(`${API}/staff`);
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch staff");
+        }
+
+        const data: Staff[] = await response.json();
+        setStaff(data);
+      } catch (error) {
+        console.log("Failed to fetch staff:", error);
+      }
+    }
+
+    fetchStaff();
+  }, []);
+
+  function toggleDoctor(id: number) {
+    if (doctors.includes(id)) {
+      setDoctors(doctors.filter((doctorId) => doctorId !== id));
     } else {
-      setDoctors([...doctors, name]);
+      setDoctors([...doctors, id]);
     }
   }
 
-  function toggleNurse(name: string) {
-    if (nurses.includes(name)) {
-      setNurses(nurses.filter((n) => n !== name));
+  function toggleNurse(id: number) {
+    if (nurses.includes(id)) {
+      setNurses(nurses.filter((nurseId) => nurseId !== id));
     } else {
-      setNurses([...nurses, name]);
+      setNurses([...nurses, id]);
     }
   }
-   const availableDoctors = DOCTORS.filter((name) => !doctors.includes(name));
-  const availableNurses = NURSES.filter((name) => !nurses.includes(name));
+
+  const availableDoctors = staff.filter(
+    (member) => member.role === "doctor" && !doctors.includes(member.id),
+  );
+
+  const availableNurses = staff.filter(
+    (member) => member.role === "nurse" && !nurses.includes(member.id),
+  );
+
+  const assignedDoctors = staff.filter((member) => doctors.includes(member.id));
+
+  const assignedNurses = staff.filter((member) => nurses.includes(member.id));
 
   function handleSave() {
     if (!/^[A-Za-z]{2,3}$/.test(patient.trim())) {
@@ -46,7 +81,12 @@ function EditBed({
     }
 
     const ageNumber = Number(age);
-    if (age.trim() === "" || !Number.isInteger(ageNumber) || ageNumber < 0 || ageNumber > 120) {
+    if (
+      age.trim() === "" ||
+      !Number.isInteger(ageNumber) ||
+      ageNumber < 0 ||
+      ageNumber > 120
+    ) {
       setErrorMessage("Please enter an age from 0 to 120");
       return;
     }
@@ -63,7 +103,17 @@ function EditBed({
 
     // the status is not edited here, it updates from the lab results
     onSave(
-      new BedItem(bed.id, bed.bedNumber, patient.trim().toUpperCase(), ageNumber, doctors, nurses, bed.status)
+      new BedItem(
+        bed.id,
+        bed.bedNumber,
+        patient.trim().toUpperCase(),
+        ageNumber,
+        assignedDoctors.map((member) => member.name),
+        assignedNurses.map((member) => member.name),
+        doctors,
+        nurses,
+        bed.status,
+      ),
     );
   }
 
@@ -79,7 +129,9 @@ function EditBed({
           <h2 id="dialog-title" className="text-2xl">
             Edit bed {bed.bedNumber}
           </h2>
-          <p className="text-sm text-gray-200">Change the patient details and who is covering</p>
+          <p className="text-sm text-gray-200">
+            Change the patient details and who is covering
+          </p>
         </div>
 
         <form
@@ -89,7 +141,9 @@ function EditBed({
           }}
           className="p-5"
         >
-          <label htmlFor="patient" className="text-sm text-gray-800">Patient initials</label>
+          <label htmlFor="patient" className="text-sm text-gray-800">
+            Patient initials
+          </label>
           <input
             id="patient"
             type="text"
@@ -102,7 +156,9 @@ function EditBed({
               transition duration-300"
           />
 
-          <label htmlFor="age" className="text-sm text-gray-800">Age</label>
+          <label htmlFor="age" className="text-sm text-gray-800">
+            Age
+          </label>
           <input
             id="age"
             type="number"
@@ -113,22 +169,24 @@ function EditBed({
               transition duration-300"
           />
 
-            {/* Doctors */}
-            <div className="mb-4">
-            <p className="text-sm text-gray-800">Doctor(s) (click a name to move it)</p>
+          {/* Doctors */}
+          <div className="mb-4">
+            <p className="text-sm text-gray-800">
+              Doctor(s) (click a name to move it)
+            </p>
             <div className="grid grid-cols-2 gap-3 mt-1">
               <div>
                 <p className="text-xs text-gray-800">Available</p>
                 <div className="bg-white h-28 overflow-y-auto rounded-lg border border-black p-2">
-                  {availableDoctors.map((name) => (
+                  {availableDoctors.map((member) => (
                     <button
-                      key={name}
+                      key={member.id}
                       type="button"
-                      onClick={() => toggleDoctor(name)}
+                      onClick={() => toggleDoctor(member.id)}
                       className="block w-full text-left rounded-md px-2 py-1 font-semibold
-                        hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
+                    hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
                     >
-                      {name}
+                      {member.name}
                     </button>
                   ))}
                 </div>
@@ -137,15 +195,15 @@ function EditBed({
               <div>
                 <p className="text-xs text-gray-800">Assigned</p>
                 <div className="bg-white h-28 overflow-y-auto rounded-lg border border-black p-2">
-                  {doctors.map((name) => (
+                  {assignedDoctors.map((member) => (
                     <button
-                      key={name}
+                      key={member.id}
                       type="button"
-                      onClick={() => toggleDoctor(name)}
+                      onClick={() => toggleDoctor(member.id)}
                       className="block w-full text-left rounded-md px-2 py-1 font-semibold
-                        hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
+                    hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
                     >
-                      {name}
+                      {member.name}
                     </button>
                   ))}
                 </div>
@@ -154,20 +212,22 @@ function EditBed({
           </div>
           {/* Nurses */}
           <div className="mb-4">
-            <p className="text-sm text-gray-800">Nurse(s) (click a name to move it)</p>
+            <p className="text-sm text-gray-800">
+              Nurse(s) (click a name to move it)
+            </p>
             <div className="grid grid-cols-2 gap-3 mt-1">
               <div>
                 <p className="text-xs text-gray-800">Available</p>
                 <div className="bg-white h-28 overflow-y-auto rounded-lg border border-black p-2">
-                  {availableNurses.map((name) => (
+                  {availableNurses.map((member) => (
                     <button
-                      key={name}
+                      key={member.id}
                       type="button"
-                      onClick={() => toggleNurse(name)}
+                      onClick={() => toggleNurse(member.id)}
                       className="block w-full text-left rounded-md px-2 py-1 font-semibold
-                        hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
+                    hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
                     >
-                      {name}
+                      {member.name}
                     </button>
                   ))}
                 </div>
@@ -176,15 +236,15 @@ function EditBed({
               <div>
                 <p className="text-xs text-gray-800">Assigned</p>
                 <div className="bg-white h-28 overflow-y-auto rounded-lg border border-black p-2">
-                  {nurses.map((name) => (
+                  {assignedNurses.map((member) => (
                     <button
-                      key={name}
+                      key={member.id}
                       type="button"
-                      onClick={() => toggleNurse(name)}
+                      onClick={() => toggleNurse(member.id)}
                       className="block w-full text-left rounded-md px-2 py-1 font-semibold
-                        hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
+                    hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
                     >
-                      {name}
+                      {member.name}
                     </button>
                   ))}
                 </div>
@@ -192,8 +252,9 @@ function EditBed({
             </div>
           </div>
 
- 
-        {errorMessage && <p className="text-red-700 font-semibold mb-4">{errorMessage}</p>}
+          {errorMessage && (
+            <p className="text-red-700 font-semibold mb-4">{errorMessage}</p>
+          )}
 
           <div className="flex justify-end gap-3">
             <button

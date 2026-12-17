@@ -49,10 +49,20 @@ class BedOut(BaseModel):
     id: int
     bed_number: int
     patient_initials: str | None
-    patient_age: int | None 
-    doctors: list[str] 
+    patient_age: int | None
+    doctors: list[str]
     nurses: list[str]
+    doctor_ids: list[int]
+    nurse_ids: list[int]
     status: str
+
+class BedUpdateIn(BaseModel):
+    patient_initials: str | None
+    patient_age: int | None
+
+
+class RotaUpdateIn(BaseModel):
+    staff_ids: list[int]
 
 class AlertOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)

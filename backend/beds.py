@@ -1,10 +1,10 @@
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, selectinload
 
 from database import get_db
-from models import Bed, LabResult, SampleRequest, RotaAssignment, Role
-from schemas import BedOut
+from models import Bed, LabResult, SampleRequest, RotaAssignment, Role, User
+from schemas import BedOut, BedUpdateIn, RotaUpdateIn
 
 router = APIRouter()
 
@@ -54,16 +54,19 @@ def list_beds(db: Session = Depends(get_db)):
     for bed in beds:
 
         doctors = []
-
         nurses = []
+        doctor_ids = []
+        nurse_ids = []
 
         for assignment in bed.rota:
 
             if assignment.staff.role == Role.doctor:
                 doctors.append(assignment.staff.name)
+                doctor_ids.append(assignment.staff.id)
 
             elif assignment.staff.role == Role.nurse:
                 nurses.append(assignment.staff.name)
+                nurse_ids.append(assignment.staff.id)
 
         # Determine the bed status
         if bed.id in pending_bed_ids:
@@ -89,6 +92,61 @@ def list_beds(db: Session = Depends(get_db)):
             "doctors": doctors,
             "nurses": nurses,
             "status": status,
+            "doctor_ids": doctor_ids,
+            "nurse_ids": nurse_ids
         })
 
     return bed_data
+
+@router.put("/beds/{bed_id}")
+def update_bed(
+    bed_id: int,
+    payload: BedUpdateIn,
+    db: Session = Depends(get_db)
+):
+    bed = db.get(Bed, bed_id)
+
+    if bed is None:
+        raise HTTPException(status_code=404, detail="Bed not found")
+
+    bed.patient_initials = payload.patient_initials
+    bed.patient_age = payload.patient_age
+
+    db.commit()
+    db.refresh(bed)
+
+    return {"message": "Bed updated successfully"}
+
+@router.put("/beds/{bed_id}/rota")
+def update_bed_rota(
+    bed_id: int,
+    payload: RotaUpdateIn,
+    db: Session = Depends(get_db)
+):
+    bed = db.get(Bed, bed_id)
+
+    if bed is None:
+        raise HTTPException(status_code=404, detail="Bed not found")
+
+    staff = db.query(User).filter(User.id.in_(payload.staff_ids)).all()
+
+    if len(staff) != len(set(payload.staff_ids)):
+        raise HTTPException(status_code=404, detail="One or more staff members not found")
+
+    for member in staff:
+        if member.role not in [Role.doctor, Role.nurse]:
+            raise HTTPException(
+                status_code=400,
+                detail="Only doctors and nurses can be assigned to a bed"
+            )
+
+    db.query(RotaAssignment).filter(
+        RotaAssignment.bed_id == bed_id
+    ).delete()
+
+    for member in staff:
+        db.add(RotaAssignment(bed_id=bed_id, staff_id=member.id))
+
+    db.commit()
+
+    return {"message": "Bed rota updated successfully"}
