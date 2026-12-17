@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { API } from "../api";
 import { useUser } from "../hooks/useUser";
@@ -32,6 +33,12 @@ type StaffMember = {
   on_shift: boolean;
 };
 
+type BedRota = {
+  bed_number: number;
+  doctors: string[];
+  nurses: string[];
+};
+
 type PopupType = "rota" | "result" | "archive";
 
 function formatDate(value: string | null | undefined) {
@@ -61,6 +68,12 @@ function Results() {
   const [results, setResults] = useState<LabResult[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [staffAvailable, setStaffAvailable] = useState(false);
+
+  // Current bed rota
+  const [currentRota, setCurrentRota] =
+    useState<BedRota | null>(null);
+
+  const [rotaError, setRotaError] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -220,51 +233,50 @@ function Results() {
   }
 
   // Display staff names with their live shift indicators.
-function renderStaffStatus(
-  name: string | null,
-  role: "doctor" | "nurse"
-) {
-  if (!name) {
+  function renderStaffStatus(
+    name: string | null,
+    role: "doctor" | "nurse"
+  ) {
+    if (!name) {
+      return (
+        <p className="mt-2 font-semibold">
+          Not assigned
+        </p>
+      );
+    }
+
+    const onShift = getShiftStatus(name, role);
+
     return (
-      <p className="mt-2 font-semibold">
-        Not assigned
-      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <span className="font-semibold">
+          {name}
+        </span>
+
+        <span className="text-sm text-gray-600">
+          {onShift === null
+            ? "Status unavailable"
+            : onShift
+              ? "On Shift"
+              : "Off Shift"}
+        </span>
+
+        {onShift !== null && (
+          <span
+            aria-hidden="true"
+            className={`h-3 w-3 shrink-0 rounded-full ${
+              onShift
+                ? "bg-green-700"
+                : "bg-gray-700"
+            }`}
+          />
+        )}
+      </div>
     );
   }
 
-  const onShift = getShiftStatus(name, role);
-
-  return (
-    <div className="mt-2 flex flex-wrap items-center gap-3">
-
-      <span className="font-semibold">
-        {name}
-      </span>
-
-      <span className="text-sm text-gray-600">
-        {onShift === null
-          ? "Status unavailable"
-          : onShift
-            ? "On Shift"
-            : "Off Shift"}
-      </span>
-
-      {onShift !== null && (
-        <span
-          aria-hidden="true"
-          className={`h-3 w-3 shrink-0 rounded-full ${
-            onShift
-              ? "bg-green-700"
-              : "bg-gray-700"
-          }`}
-        />
-      )}
-
-    </div>
-  );
-}
-
-  function openPopup(
+  // Open popup and retrieve the latest rota when requested.
+  async function openPopup(
     result: LabResult,
     type: PopupType
   ) {
@@ -273,14 +285,45 @@ function renderStaffStatus(
     setSelectedId(result.result_id);
     setPopup(type);
     setArchiveError("");
+    setRotaError("");
+    setCurrentRota(null);
+
+    if (type !== "rota") return;
+
+    try {
+      const response = await fetch(`${API}/beds`, {
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to load current rota.");
+      }
+
+      const beds: BedRota[] = await response.json();
+
+      const bed = beds.find(
+        (item) => item.bed_number === result.bed_number
+      );
+
+      if (!bed) {
+        throw new Error("Bed not found.");
+      }
+
+      setCurrentRota(bed);
+    } catch {
+      setRotaError("Unable to load current rota.");
+    }
   }
 
+  // Close popup and clear its temporary data.
   function closePopup() {
     if (archiveLock.current) return;
 
     setSelectedId(null);
     setPopup(null);
     setArchiveError("");
+    setRotaError("");
+    setCurrentRota(null);
   }
 
   // Archive acknowledged results without deleting their records.
@@ -419,7 +462,6 @@ function renderStaffStatus(
             {/* Sample information and actions */}
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-3">
 
-              {/* Patient */}
               <div className="whitespace-nowrap text-sm text-gray-900">
                 Patient:{" "}
                 <span className="font-bold">
@@ -427,28 +469,22 @@ function renderStaffStatus(
                 </span>
               </div>
 
-              {/* Requested time */}
               <div className="text-sm text-gray-900">
                 <p>Requested</p>
-
                 <p className="mt-1 font-semibold">
                   {formatDate(result.requested_at)}
                 </p>
               </div>
 
-              {/* Result sent time */}
               <div className="text-sm text-gray-900">
                 <p>Result Sent</p>
-
                 <p className="mt-1 font-semibold">
                   {formatDate(result.created_at)}
                 </p>
               </div>
 
-              {/* Acknowledgement time */}
               <div className="text-sm text-gray-900">
                 <p>Acknowledged</p>
-
                 <p className="mt-1 font-semibold">
                   {formatDate(result.acknowledged_at)}
                 </p>
@@ -457,7 +493,6 @@ function renderStaffStatus(
               {/* Action buttons */}
               <div className="flex flex-wrap items-center gap-3">
 
-                {/* View Rota */}
                 <button
                   type="button"
                   className={buttonStyle}
@@ -469,7 +504,6 @@ function renderStaffStatus(
                   View Rota
                 </button>
 
-                {/* View Result */}
                 <button
                   type="button"
                   className={buttonStyle}
@@ -481,7 +515,6 @@ function renderStaffStatus(
                   View Result
                 </button>
 
-                {/* Acknowledgement status */}
                 <span
                   className={`
                     whitespace-nowrap rounded-xl px-3 py-2.5
@@ -498,7 +531,6 @@ function renderStaffStatus(
                     : "Results Pending"}
                 </span>
 
-                {/* Archive button */}
                 <button
                   type="button"
                   aria-label={`Archive result ${result.result_id}`}
@@ -604,27 +636,58 @@ function renderStaffStatus(
               {/* Current Rota popup */}
               {popup === "rota" && (
                 <>
-                  {/* Covering doctor */}
+                  {rotaError && (
+                    <p
+                      role="alert"
+                      className="rounded-lg bg-red-100 p-3 text-red-800"
+                    >
+                      {rotaError}
+                    </p>
+                  )}
+
+                  {/* Covering doctors */}
                   <div className="rounded-xl bg-gray-100 p-4">
                     <p className="text-sm text-gray-600">
-                      Covering Doctor
+                      Covering Doctors
                     </p>
 
-                    {renderStaffStatus(
-                      selectedResult.covering_doctor,
-                      "doctor"
+                    {currentRota?.doctors.length ? (
+                      currentRota.doctors.map((name) => (
+                        <div key={name}>
+                          {renderStaffStatus(name, "doctor")}
+                        </div>
+                      ))
+                    ) : (
+                      <p className="mt-2 font-semibold">
+                        {currentRota
+                          ? "Not assigned"
+                          : rotaError
+                            ? "Unable to retrieve assignments."
+                            : "No doctors loaded."}
+                      </p>
                     )}
                   </div>
 
-                  {/* Covering nurse */}
+                  {/* Covering nurses */}
                   <div className="rounded-xl bg-gray-100 p-4">
                     <p className="text-sm text-gray-600">
-                      Covering Nurse
+                      Covering Nurses
                     </p>
 
-                    {renderStaffStatus(
-                      selectedResult.covering_nurse,
-                      "nurse"
+                    {currentRota?.nurses.length ? (
+                      currentRota.nurses.map((name) => (
+                        <div key={name}>
+                          {renderStaffStatus(name, "nurse")}
+                        </div>
+                      ))
+                    ) : (
+                      <p className="mt-2 font-semibold">
+                        {currentRota
+                          ? "Not assigned"
+                          : rotaError
+                            ? "Unable to retrieve assignments."
+                            : "No nurses loaded."}
+                      </p>
                     )}
                   </div>
 
@@ -640,7 +703,6 @@ function renderStaffStatus(
               {/* Laboratory Result popup */}
               {popup === "result" && (
                 <>
-                  {/* Priority */}
                   <div>
                     <p className="font-semibold">
                       Priority
@@ -667,25 +729,23 @@ function renderStaffStatus(
                     </span>
                   </div>
 
-                  {/* Summary */}
                   <div className="rounded-xl bg-gray-100 p-4">
                     <p className="font-semibold">
                       Summary
                     </p>
 
-                    <p className="mt-2 whitespace-pre-wrap break-words">
+                    <p className="mt-2 whitespace-pre-wrap wrap-break-word">
                       {selectedResult.summary
                         ?? "No summary provided."}
                     </p>
                   </div>
 
-                  {/* Notes */}
                   <div className="rounded-xl bg-gray-100 p-4">
                     <p className="font-semibold">
                       Notes
                     </p>
 
-                    <p className="mt-2 whitespace-pre-wrap break-words">
+                    <p className="mt-2 whitespace-pre-wrap wrap-break-word">
                       {selectedResult.notes === undefined
                         ? "Notes unavailable."
                         : selectedResult.notes
@@ -732,7 +792,6 @@ function renderStaffStatus(
 
                   <div className="flex gap-3">
 
-                    {/* Cancel button */}
                     <button
                       type="button"
                       onClick={closePopup}
@@ -748,7 +807,6 @@ function renderStaffStatus(
                       Cancel
                     </button>
 
-                    {/* Confirm archive button */}
                     <button
                       type="button"
                       onClick={archiveResult}
