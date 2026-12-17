@@ -2,7 +2,7 @@ from faker import Faker
 
 from auth import hash_password
 from database import Base, SessionLocal, engine
-from models import Bed, RotaAssignment, Role, SampleRequest, SampleStatus, User
+from models import Bed, RotaAssignment, Role, User
 
 fake = Faker("en_GB")
 
@@ -14,13 +14,6 @@ BEDS = [
     (105, "PP", 25, ["Dr. Mario"], ["Luigi"]),
     (106, "GF", 28, ["Dr. G-Man"], ["Chell"]),
 ]
-SAMPLES = [
-    (101, "Blood test", SampleStatus.ready),
-    (102, "Urine test", SampleStatus.testing),
-    (104, "Potassium", SampleStatus.collected),
-    (106, "Allergy test", SampleStatus.collected),
-]
-
 
 def make_email(name):
     return name.replace("Dr. ", "").replace(" ", ".").lower() + "@statcomm.test"
@@ -44,7 +37,6 @@ def seed():
     Base.metadata.create_all(engine)
     db = SessionLocal()
     beds = {}
-    doctors = {}
     staff_members = {}
 
     for number, initials, age, doctor_names, nurse_names in BEDS:
@@ -87,17 +79,7 @@ def seed():
                 )
             )
 
-        # Store the first doctor for sample requests
-        doctors[number] = staff_members[doctor_names[0]]
 
-
-    for number, test_name, status in SAMPLES:
-        db.add(SampleRequest(
-            bed=beds[number],
-            requested_by=doctors[number],
-            test_name=test_name,
-            status=status,
-        ))
     make_user(db, "Lab Technician", Role.lab)
     make_user(db, "Admin", Role.admin)
     db.commit()
